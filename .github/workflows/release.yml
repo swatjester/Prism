@@ -37,7 +37,7 @@ jobs:
       - name: Compile and run synthetic checks
         run: bash build/verify.sh
       - name: Verify candidate
-        if: github.event_name == 'push' && github.event.before == 'cf66fae93bc7d5fac7df317b018bdb6a7d9b49e1'
+        if: github.event_name == 'push' && github.event.before == '434f12edc775bb7f99883466293c7f0f81e5f425'
         env:
           TAG: v0.9.4
           HASH: cbf02a9725c39ae87990333cc64cdd8bc0925def3d6c50458bff239a9fd0aa78
@@ -51,7 +51,7 @@ jobs:
           sha256sum Prism.dll > Prism.dll.sha256
           test "$(cut -d' ' -f1 Prism.dll.sha256)" = "${HASH,,}"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.event.before == 'cf66fae93bc7d5fac7df317b018bdb6a7d9b49e1'
+        if: github.event_name == 'push' && github.event.before == '434f12edc775bb7f99883466293c7f0f81e5f425'
         with:
           name: verified
           path: |
@@ -60,7 +60,7 @@ jobs:
             releases/*.md
           if-no-files-found: error
   publish:
-    if: github.event_name == 'push' && github.event.before == 'cf66fae93bc7d5fac7df317b018bdb6a7d9b49e1' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
+    if: github.event_name == 'push' && github.event.before == '434f12edc775bb7f99883466293c7f0f81e5f425' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
     needs: verify
     permissions:
       contents: write
@@ -79,7 +79,8 @@ jobs:
           set -euo pipefail
           test "$(sha256sum Prism.dll | cut -d' ' -f1)" = "${HASH,,}"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length')" = 0
-          gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target "cf66fae93bc7d5fac7df317b018bdb6a7d9b49e1" --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[]|select(.tag_name=="v0.9.4")]|length')" = 0
+          gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e --arg digest "sha256:$HASH" '.tag_name=="v0.9.4" and .draft==false and .prerelease==false and any(.assets[]; .name=="Prism.dll" and .digest==$digest) and any(.assets[]; .name=="Prism.dll.sha256")'
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Prism.dll*' --dir fetched
           cd fetched
