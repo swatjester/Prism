@@ -50,3 +50,14 @@ foreach(var text in new[]{"pale yellow arrows","royal blue arrows","red arrow"})
  if(!Regex.IsMatch(stem+" arrow",rule.Pattern)||!Regex.IsMatch(stem.Replace(' ','-')+" arrows",rule.Pattern))throw new Exception("arrow variants");
 }
 Console.WriteLine("Generic and legacy arrow checks passed");
+
+var sharp=items[0] with {Colors=["#FFFFFF","#000000","#FFFFFF"],Sharp=true};
+foreach(int quality in new[]{0,8,16,32}){
+ var bands=Generate(System.Text.Json.JsonSerializer.Serialize(new{Version=8,Quality=quality,ApplyLimit=2048,Rules=new[]{sharp with {Text=sharp.Text+" with elaborate golden embellishments extending along the blade"}}}));
+ if(bands.Count!=4||bands.Any(b=>!sharp.Colors.Contains(b.Color)||b.Background!=sharp.Background))
+  throw new Exception("Sharp colors or brief backing changed");
+}
+var bw=new Item("abcde","main",["#FFFFFF","#000000","#FFFFFF"],Sharp:true);
+if(gen([bw]).Single(b=>b.Color=="#000000").Pattern!="ab(c)de"||gen([bw with {Sharp=false}]).Count!=3)
+ throw new Exception("Nearest stop tie or smooth default changed");
+Console.WriteLine("Sharp stops, backing, brief names and smooth defaults passed");

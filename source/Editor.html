@@ -34,7 +34,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <div id=templatePreview></div><div class=row id=templateStops></div>
 <div class=row><button id=templatePlus>+ Stop</button><button id=templateMinus>− Stop</button>
 <label><input type=checkbox id=templateBg> Background</label><input id=templateColor aria-label="Background" type=color></div>
-<p id=templateError role=status></p><div class=row><button id=deleteTemplate>Delete</button><button id=cancelTemplate>Cancel</button><button class=primary id=updateTemplate>Save template</button></div></dialog><hr><div class=row><h2>Catalog lookup</h2><label class=file>Load XML<input hidden type=file id=file accept=".xml"></label></div>
+<label><input type=checkbox id=templateSharp> Sharp transitions</label><p id=templateError role=status></p><div class=row><button id=deleteTemplate>Delete</button><button id=cancelTemplate>Cancel</button><button class=primary id=updateTemplate>Save template</button></div></dialog><hr><div class=row><h2>Catalog lookup</h2><label class=file>Load XML<input hidden type=file id=file accept=".xml"></label></div>
 <p id=status></p><select id=who><option value="">All characters</option></select>
 <input id=search placeholder="Search descriptions or containers" aria-label="Search catalog">
 <div class=row><select id=filter aria-label="Category"><option value=all>All items</option><option value=weapons>Weapons</option><option value=armor>Armor</option><option value=ammo>Ammo</option><option value=containers>Containers</option><option value=suggest>Color suggestions</option></select><small id=matches></small></div>
@@ -54,7 +54,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <p>Leave blank for full text only. Short names share the same colors and windows. Known conflicts block saving.</p><div id=briefPreview></div>
 <label>Match text<input id=phrase maxlength=150></label>
 <div class=row><select id=scope aria-label="Window"></select><select id=preset aria-label="Palette"></select></div>
-<label><input type=checkbox id=whole> Whole phrase (word boundaries)</label><br><label id=arrowOption hidden><input type=checkbox id=forms> Match singular and plural arrows with spaces or hyphens</label><div id=stops class=row></div><div class=row><label><input id=useBg type=checkbox> Match background</label><input type=color id=backing aria-label="Match background color"></div>
+<label><input type=checkbox id=whole> Whole phrase (word boundaries)</label><br><label id=arrowOption hidden><input type=checkbox id=forms> Match singular and plural arrows with spaces or hyphens</label><div id=stops class=row></div><div class=row><label><input id=sharp type=checkbox> Sharp transitions</label><label><input id=useBg type=checkbox> Match background</label><input type=color id=backing aria-label="Match background color"></div>
 <p id=contrast></p><div class=row><input id=name maxlength=48 placeholder="Name this gradient" aria-label="Gradient name"><button id=remember>Save gradient</button></div>
 <p>Save your configuration to keep named gradients.</p><div class=row><button id=plus>+ Stop</button><button id=minus>− Stop</button><button id=remove>Remove rule</button><button id=commit class=primary>Update rule</button></div>
 <p id=hint></p></section></main>
@@ -68,6 +68,15 @@ Object.assign(pal,{
  'Frost':['#FFFFFF','#ADBACC','#FFFFFF','#ADBACC','#FFFFFF'],
  'Amethyst':['#B276FF','#DBB9FF','#FFFFFF','#DBB9FF','#B276FF'],
  'Woodland':['#215C40','#835332','#BF925C','#835332','#215C40'],
+ 'Viper Venom':['#60E52B','#B6FF00','#FFFF75','#B6FF00','#60E52B'],
+ 'Glacier':['#2CA6EC','#36FFE7','#ECFFFF','#36FFE7','#2CA6EC'],
+ 'Sunlit Snow':['#95B7FB','#FFFFFF','#FFF1BC','#FFFFFF','#95B7FB'],
+ 'Chalk & Linen':['#B4AEA2','#E8E3D7','#FFFFFF','#E8E3D7','#B4AEA2'],
+ 'Cookies & Cream':['#FFFFFF','#FFFEFA','#FFFDF7','#030100','#000000','#000000','#030100','#FFFDF7','#FFFEFA','#FFFFFF'],
+ 'Cocoa & Cream':['#FFFDF4','#FFEACF','#C88E66','#B37858','#C88E66','#FFEACF','#FFFDF4'],
+ 'Kingfisher':['#36E2EA','#44BBFF','#FFD366','#FF813B'],
+ 'Blood Orange':['#FF4553','#FF782A','#FFD362','#FF782A','#FF4553'],
+ 'Verdigris':['#F68D50','#FFC484','#6DE4BC','#2DC7B1'],
  'Black ink':['#000000','#444957','#000000']
 });
 
@@ -80,7 +89,7 @@ function setBg(value){
 }
 let hiddenDefaults=[],editing=null,swatches=[];
 function templates(){
- return [...Object.keys(pal).filter(k=>!hiddenDefaults.includes(k)).map(k=>({Name:k,Colors:pal[k],Background:k==='Black ink'?'#F4F1E8':'',id:k})),...custom.map(p=>({...p,id:'user:'+p.Name}))];
+ return [...Object.keys(pal).filter(k=>!hiddenDefaults.includes(k)).map(k=>({Name:k,Colors:pal[k],Background:k==='Black ink'?'#F4F1E8':k==='Cookies & Cream'?'#79746F':'',Sharp:k==='Cookies & Cream',id:k})),...custom.map(p=>({...p,id:'user:'+p.Name}))];
 }
 function palettes(){
  const chosen=$('preset').value;
@@ -94,7 +103,7 @@ function palettes(){
   $('preset').add(new Option(title,p.id));
   const row=document.createElement('div'),b=document.createElement('button'),e=document.createElement('button');
   row.className='template';
-  paint(b,title,p.Colors,p.Background);b.title='Apply to selected rule';
+  paint(b,title,p.Colors,p.Background,p.Sharp);b.title='Apply to selected rule';
   b.onclick=()=>{$('preset').value=p.id;$('preset').onchange()};
   e.textContent='Edit';e.title='Edit '+title;e.onclick=()=>openTemplate(p);
   row.append(b,e);$('extras').append(row);
@@ -103,7 +112,7 @@ function palettes(){
  if(rows.length)list(false);
 }
 function templatePreview(){
- paint($('templatePreview'),$('templateName').value||'New gradient',swatches,$('templateBg').checked?$('templateColor').value:'');
+ paint($('templatePreview'),$('templateName').value||'New gradient',swatches,$('templateBg').checked?$('templateColor').value:'',$('templateSharp').checked);
 }
 function templateStops(){
  $('templateStops').replaceChildren();
@@ -116,7 +125,7 @@ function templateStops(){
  templatePreview();
 }
 function openTemplate(p){
- editing=p;swatches=p?[...p.Colors]:['#86B7FF','#FFFFFF','#86B7FF'];
+ $('templateSharp').checked=!!p?.Sharp;editing=p;swatches=p?[...p.Colors]:['#86B7FF','#FFFFFF','#86B7FF'];
  $('templateName').value=p?.Name||'';$('templateError').textContent='';
  $('templateBg').checked=!!p?.Background;$('templateColor').value=p?.Background||'#F4F1E8';
  $('templateColor').disabled=!p?.Background;$('deleteTemplate').hidden=!p;
@@ -125,14 +134,14 @@ function openTemplate(p){
 $('newTemplate').onclick=()=>openTemplate(null);
 $('templatePlus').onclick=()=>{if(swatches.length<10)swatches.push(swatches.at(-1));templateStops()};
 $('templateMinus').onclick=()=>{if(swatches.length>1)swatches.pop();templateStops()};
-$('templateName').oninput=$('templateColor').oninput=templatePreview;
+$('templateSharp').onchange=$('templateName').oninput=$('templateColor').oninput=templatePreview;
 $('templateBg').onchange=()=>{$('templateColor').disabled=!$('templateBg').checked;templatePreview()};
 $('cancelTemplate').onclick=()=>$('templateDialog').close();
 function changeTemplate(remove){
  const name=$('templateName').value.trim();
  if(remove&&(!editing||!confirm('Delete '+editing.Name+'? Existing rules keep their colors.')))return;
  const others=custom.filter(p=>'user:'+p.Name!==editing?.id);
- const p={Name:name,Colors:[...swatches],Background:$('templateBg').checked?$('templateColor').value:''};
+ const p={Name:name,Colors:[...swatches],Sharp:$('templateSharp').checked===true,Background:$('templateBg').checked?$('templateColor').value:''};
  if(!remove&&(!checkNames([...others,p])||templates().some(t=>t.id!==editing?.id&&key(t.Name)===key(name)&&editing?.Name!==name)))
   return $('templateError').textContent='Choose a unique name of 1–48 characters.';
  if(editing&&!editing.id.startsWith('user:'))hiddenDefaults.push(editing.id);
@@ -152,12 +161,12 @@ function checkNames(a){
  const taken=new Set(['Custom'].map(key));
  return Array.isArray(a)&&a.every(p=>{
   if(!p||typeof p.Name!=='string'||!key(p.Name)||p.Name.length>48||taken.has(key(p.Name))||
-     !valid({Text:'sample',Window:'main',Colors:p.Colors,Background:p.Background}))return false;
+     ('Sharp' in p&&typeof p.Sharp!=='boolean')||!valid({Text:'sample',Window:'main',Colors:p.Colors,Background:p.Background}))return false;
   taken.add(key(p.Name));return true;
  });
 }
 $('remember').onclick=()=>{
- const p={Name:$('name').value.trim(),Colors:[...colors],Background:bg()};
+ const p={Name:$('name').value.trim(),Colors:[...colors],Sharp:$('sharp').checked===true,Background:bg()};
  if(templates().some(t=>key(t.Name)===key(p.Name))||!checkNames([...custom,p]))return msg('Choose a unique gradient name (1–48 characters).');
  custom.push(p);palettes();$('preset').value='user:'+p.Name;$('name').value='';
  msg('Gradient added to the draft. Save JSON to keep it. Existing rules keep their own colors.');
@@ -168,7 +177,7 @@ function contrast(){
   return .2126*v[0]+.7152*v[1]+.0722*v[2];
  };
  const base=lum((bg()||'#080a10').slice(1).match(/../g).map(x=>parseInt(x,16)));
- const sample=document.createElement('div');paint(sample,'X'.repeat(100),colors);
+ const sample=document.createElement('div');paint(sample,'X'.repeat(100),colors,'',$('sharp').checked);
  const min=Math.min(...Array.from(sample.children,s=>{
   const l=lum(s.style.color.match(/\d+/g).map(Number));
   return (Math.max(l,base)+.05)/(Math.min(l,base)+.05);
@@ -232,7 +241,7 @@ function renderCatalogRow(button,text,compiled){
  for(const h of hits.sort((a,b)=>a.start-b.start)){
   if(at<h.start)button.append(text.slice(at,h.start));
   const span=document.createElement('span');
-  paint(span,text.slice(h.start,h.end),h.rule.Colors,h.rule.Background);
+  paint(span,text.slice(h.start,h.end),h.rule.Colors,h.rule.Background,h.rule.Sharp);
   button.append(span);at=h.end;
  }
  if(at<text.length)button.append(text.slice(at));
@@ -243,7 +252,7 @@ function list(reset=true){
  const compiled=rules.map((rule,i)=>({rule,i,re:matcher(rule)}));
  const presets=templates();
  const names=rules.map(r=>{
-  const matches=presets.filter(p=>p.Colors.join().toLowerCase()===r.Colors.join().toLowerCase()&&p.Background.toLowerCase()===(r.Background||'').toLowerCase());
+  const matches=presets.filter(p=>!!p.Sharp===!!r.Sharp&&p.Colors.join().toLowerCase()===r.Colors.join().toLowerCase()&&p.Background.toLowerCase()===(r.Background||'').toLowerCase());
   return (matches.length===1?matches[0].Name:'Rule')+' · '+scopeName(r.Window);
  });
 
@@ -258,7 +267,7 @@ function list(reset=true){
  b.append(s);
  b.onclick=()=>{
   if(hits.length)return edit(hits[0],rules[hits[0]],r.text);
-  const p=available.get(r.key);edit(-1,{Text:r.text,Colors:p?.Colors||['#FFFFFF'],...(p?.Background?{Background:p.Background}:{}),Window:'backpack'},r.text);
+  const p=available.get(r.key);edit(-1,{Text:r.text,Colors:p?.Colors||['#FFFFFF'],...(p?.Sharp?{Sharp:true}:{}),...(p?.Background?{Background:p.Background}:{}),Window:'backpack'},r.text);
  };$('items').append(b);
  }if(found.length>200)$('items').append('Showing first 200. Narrow the search.');
  $('items').scrollTop=scroll;
@@ -269,7 +278,7 @@ function start(){
  if(old){loadSaved();return}
  edit(-1);msg('Select a catalog item or enter match text.');
 }
-function paint(el,text,c,back=""){
+function paint(el,text,c,back="",sharp=false){
  el.replaceChildren();let a=chars(text),n=Math.max(1,a.filter(x=>x.trim()).length-1),j=0;
  for(let ch of a){if(!ch.trim()){if(back){let space=document.createElement("span");space.style.backgroundColor=back;space.textContent=ch;el.append(space)}else el.append(ch);continue}
  let x=j*(c.length-1)/n;
@@ -279,6 +288,7 @@ function paint(el,text,c,back=""){
   let bucket=Math.floor((2*position*(q-1)+n)/(2*n));
   x=bucket*(c.length-1)/((q-1)*(mirror?2:1));
  }
+ if(sharp)x=x%1===.5?Math.round(x/2)*2:Math.round(x);
  j++;
  let k=Math.floor(x),v=document.createElement('span');
  let rgb=[1,3,5].map(i=>{let ch=h=>parseInt(h.slice(i,i+2),16),z=ch(c[k])*(1-(x-k))+ch(c[k+1]||c[k])*(x-k);return z%1===.5?Math.round(z/2)*2:Math.round(z)});
@@ -335,7 +345,7 @@ function briefHits(line,b){
 }
 
 function draw(){
- $('rules').replaceChildren();rules.forEach((r,i)=>{let b=document.createElement('button');paint(b,r.Text,r.Colors,r.Background);if(r.Brief){b.append(r.AllowShort?' → manual · ':' → ');let v=document.createElement('span');paint(v,r.Brief,r.Colors,r.Background);b.append(v)}b.append(' · '+cost([r])+' highlights · '+scopeName(r.Window)+' · '+catalogLabel(r));if(i===index)b.className='selected';b.onclick=()=>edit(i);$('rules').append(b)});
+ $('rules').replaceChildren();rules.forEach((r,i)=>{let b=document.createElement('button');paint(b,r.Text,r.Colors,r.Background,r.Sharp);if(r.Brief){b.append(r.AllowShort?' → manual · ':' → ');let v=document.createElement('span');paint(v,r.Brief,r.Colors,r.Background,r.Sharp);b.append(v)}b.append(' · '+cost([r])+' highlights · '+scopeName(r.Window)+' · '+catalogLabel(r));if(i===index)b.className='selected';b.onclick=()=>edit(i);$('rules').append(b)});
  if(rows.length)list(false);
  budget();
 }
@@ -346,12 +356,12 @@ function budget(){
 
 }
 const cost=a=>a.reduce((v,r)=>{
- let el=document.createElement('div');paint(el,r.Text,r.Colors);
+ let el=document.createElement('div');paint(el,r.Text,r.Colors,'',r.Sharp);
  return v+(r.Brief?cost([{...r,Text:r.Brief,Brief:null}]):0)+new Set(Array.from(el.children,s=>s.style.color)).size;
 },0);
 function edit(i,r=rules[i]||{Text:'',Window:'backpack',Colors:['#FFFFFF']},example=''){
  if(dirty&&!confirm('Discard pending changes to this item?'))return;
- $('allowShort').checked=r.AllowShort===true;$('brief').value=r.Brief||'';index=i;dirty=r!==rules[i]&&!!r.Text;$('forms').checked=r.ArrowForms===true;$('phrase').value=r.Text;selectScope(r.Window);$('whole').checked=r.WholePhrase===true;$('line').value=example;setBg(r.Background);colors=[...r.Colors];$('commit').textContent=i<0?'Add rule':'Update rule';$('remove').disabled=i<0;draw();stops();preview();
+ $('allowShort').checked=r.AllowShort===true;$('brief').value=r.Brief||'';index=i;dirty=r!==rules[i]&&!!r.Text;$('forms').checked=r.ArrowForms===true;$('phrase').value=r.Text;selectScope(r.Window);$('whole').checked=r.WholePhrase===true;$('line').value=example;$('sharp').checked=!!r.Sharp;setBg(r.Background);colors=[...r.Colors];$('commit').textContent=i<0?'Add rule':'Update rule';$('remove').disabled=i<0;draw();stops();preview();
 }
 function matcher(r){
  if(!valid(r))return null;
@@ -375,10 +385,10 @@ function preview(){
  const line=$('line').value||r.Text,re=matcher(r);
  r.AllowShort=$('allowShort').checked;r.Brief=$('brief').value.trim();
  const why=(!r.AllowShort&&r.Brief&&r.Brief!==rules[index]?.Brief&&genericBrief(r.Brief))?'Enable the shorter-name override for this generic entry.':problem(r,rules.filter((_,i)=>i!==index));
- paint($('briefPreview'),why?'':r.Brief,colors,bg());
+ paint($('briefPreview'),why?'':r.Brief,colors,bg(),$('sharp').checked);
  if(why)$('briefPreview').textContent=why;
  const found=re?[...line.matchAll(re),...briefHits(line,why?'':r.Brief)].sort((a,b)=>a.index-b.index):[];
- paint($('preview'),r.Text,colors,bg());contrast();
+ paint($('preview'),r.Text,colors,bg(),$('sharp').checked);contrast();
  $('surfaces').replaceChildren();
  for(const [id,title] of Object.entries(windowsById)){
   let row=document.createElement('p'),enabled=r.Window==='*'||r.Window.split(',').includes(id);
@@ -387,7 +397,7 @@ function preview(){
   let at=0;
   if(enabled)for(const m of found){
    row.append(line.slice(at,m.index));
-   let hit=document.createElement('span');paint(hit,m[0],colors,bg());row.append(hit);at=m.index+m[0].length;
+   let hit=document.createElement('span');paint(hit,m[0],colors,bg(),$('sharp').checked);row.append(hit);at=m.index+m[0].length;
   }
   row.append(line.slice(at));$('surfaces').append(row);
  }
@@ -396,19 +406,19 @@ function preview(){
 $('line').oninput=preview;
 $('newRule').onclick=()=>edit(-1);
 function stops(){
- const saved=templates().find(p=>p.Colors.join().toLowerCase()===colors.join().toLowerCase()&&p.Background.toLowerCase()===bg().toLowerCase());
+ const saved=templates().find(p=>!!p.Sharp===!!$('sharp').checked&&p.Colors.join().toLowerCase()===colors.join().toLowerCase()&&p.Background.toLowerCase()===bg().toLowerCase());
  $('preset').value=saved?.id||'Custom';
  $('stops').replaceChildren();colors.forEach((c,i)=>{let a=document.createElement('input');a.type='color';a.value=c;a.title=c;a.oninput=()=>{colors[i]=a.value;a.title=a.value;dirty=true;$('preset').value='Custom';preview()};$('stops').append(a)});
 }
 palettes();
 $('preset').onchange=()=>{
- const k=$('preset').value,p=custom.find(p=>'user:'+p.Name===k);
- if(k==='Custom')return;
- colors=[...(p?p.Colors:pal[k])];
- setBg(p?p.Background:k==='Black ink'?'#F4F1E8':'');
+ const k=$('preset').value,p=templates().find(p=>p.id===k);
+ if(!p)return;
+ colors=[...p.Colors];$('sharp').checked=!!p.Sharp;
+ setBg(p.Background);
  dirty=true;stops();$('preset').value=k;preview();
 };
-$('useBg').onchange=$('backing').oninput=()=>{
+$('sharp').onchange=$('useBg').onchange=$('backing').oninput=()=>{
  $('backing').disabled=!$('useBg').checked;dirty=true;stops();preview();
 };
 $('plus').onclick=()=>{if(colors.length<10)colors.push(colors.at(-1));dirty=true;stops();preview()};
@@ -421,6 +431,7 @@ $('commit').onclick=()=>{
  if(short&&$('allowShort').checked)r.AllowShort=true;else delete r.AllowShort;
  const why=(!r.AllowShort&&r.Brief&&r.Brief!==rules[index]?.Brief&&genericBrief(r.Brief))?'Enable the shorter-name override for this generic entry.':problem(r,rules.filter((_,i)=>i!==index));
  if(why)return msg(why);
+ if($('sharp').checked)r.Sharp=true;else delete r.Sharp;
  if(bg())r.Background=bg();else delete r.Background;
  if($('whole').checked)r.WholePhrase=true;else if('WholePhrase' in r)r.WholePhrase=false;
  if($('forms').checked)r.ArrowForms=true;else if('ArrowForms' in r)r.ArrowForms=false;
@@ -432,7 +443,7 @@ $('remove').onclick=()=>{if(!confirm('Remove this rule from the draft?'))return;
 function valid(r){
  return r&&typeof r.Text==='string'&&r.Text.trim()&&r.Text.length<=150&&!/[\x00-\x1f\x7f-\x9f]/.test(r.Text)&&
  (!('Background' in r)||typeof r.Background==='string'&&(r.Background===''||/^#[a-f0-9]{6}$/i.test(r.Background)))&&
- validScope(r.Window)&&(!('WholePhrase' in r)||typeof r.WholePhrase==='boolean')&&
+ (!('Sharp' in r)||typeof r.Sharp==='boolean')&&validScope(r.Window)&&(!('WholePhrase' in r)||typeof r.WholePhrase==='boolean')&&
  (!r.WholePhrase||(/^[\p{L}\p{Mn}\p{Nd}\p{Pc}]/u.test(r.Text)&&/[\p{L}\p{Mn}\p{Nd}\p{Pc}]$/u.test(r.Text)))&&Array.isArray(r.Colors)&&r.Colors.length>=1&&r.Colors.length<=10&&
  r.Colors.every(c=>typeof c==='string'&&/^#[a-f\d]{6}$/i.test(c))&&
  (!('ArrowForms' in r)||typeof r.ArrowForms==='boolean')&&

@@ -73,9 +73,13 @@ For several items, paste the brief and rummage outputs from the same container i
 
 ### Make a gradient
 
-![Gradient template dialog with a three-stop blue and white gradient named Moonlight](docs/template.png)
+![Cookies & Cream template with Sharp transitions enabled](docs/template.png)
 
 Expand **Gradient templates**. Click a colored name to copy its palette into the selected rule. Choose **New template** or **Edit** to name a gradient, change its color stops or add a background. Try a light background for black text. Click **Save template**, then **Save** in the main editor.
+
+Check **Sharp transitions** to switch directly between color stops. Leave it off for smooth blends. You can also change this setting on a single item. **Cookies & Cream** uses sharp transitions and a gray background to keep the black and white letters readable. **Cocoa & Cream** blends warm browns into ivory on your usual background.
+
+Prism includes 24 templates. The nine additions in 0.9.4 are Viper Venom, Glacier, Sunlit Snow, Chalk & Linen, Cookies & Cream, Cocoa & Cream, Kingfisher, Blood Orange and Verdigris.
 
 Editing or deleting a template leaves existing item colors intact. Select the updated template again to change an existing rule. **Restore missing presets** brings back deleted built-ins.
 
@@ -97,7 +101,7 @@ In v0.9.3, **Save As…** and **Download JSON** are separate buttons, and **Reve
 
 ### Tune performance
 
-- A gradient can generate several Genie highlights. **Performance**, **Balanced** and **High** cap each matched phrase at 8, 16 and 32 shades. **Ultra** interpolates per letter. Reduce quality if scrolling slows.
+- A gradient can generate several Genie highlights. **Performance**, **Balanced** and **High** cap each matched phrase at 8, 16 and 32 shades. **Ultra** calculates each letter individually. Sharp transitions use only the selected stops. Short names or lower quality settings may skip some stops. Reduce quality if scrolling slows.
 - The default apply limit is 2,048 generated highlights. You can save larger drafts and adjust quality before applying. Scope counts from `/prism check` count rules, not visible hits.
 
 ## Commands

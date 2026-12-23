@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 internal static partial class Palette
 {
     const string Tag="PrismEquip01";
-    public record Item(string Text,string Window,string[] Colors,bool ArrowForms=false,bool WholePhrase=false,string Background="",string? Brief=null,bool AllowShort=false);
+    public record Item(string Text,string Window,string[] Colors,bool ArrowForms=false,bool WholePhrase=false,string Background="",string? Brief=null,bool AllowShort=false,bool Sharp=false);
     public record Paint(string Pattern,string Color,string[] Windows,string Background="");
     public static List<Paint> Generate(string json)=>Generate(json,out _);
     public static List<Paint> Generate(string json,out int limit)
@@ -77,6 +77,8 @@ internal static partial class Palette
                     int bucket=(2*position*(quality-1)+last)/(2*last);
                     x=(double)bucket*(colors.Length-1)/((quality-1)*(mirror?2:1));
                 }
+                // Nearest stop, with midpoint ties going to the even index as in the editor.
+                if(item.Sharp)x=Math.Round(x);
                 int k=(int)x, next=Math.Min(k+1,colors.Length-1);
                 int Channel(int shift)=>(int)Math.Round(((colors[k]>>shift)&255)*(1-(x-k))+((colors[next]>>shift)&255)*(x-k));
                 var color=$"#{Channel(16):X2}{Channel(8):X2}{Channel(0):X2}";
