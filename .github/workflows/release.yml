@@ -80,3 +80,33 @@ jobs:
           test "$(sha256sum Prism.dll | cut -d' ' -f1)" = "${HASH,,}"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length')" = 0
           gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest
+
+  notes-only:
+    if: github.event_name == 'push' && github.event.before == 'a79500e057865e8923be5eba42976bf5e09b31ed' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Update and verify only the v0.9.5 release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/swatjester/Prism"
+          gh api "$repo/git/blobs/ecd1e4dcd6450aba361e6bc832ca9840d47b6d38" --jq .content | base64 -d > notes
+          grep -Fq 'Live Windows validation' notes
+          inspect() {
+            gh api "$repo/git/ref/tags/v0.9.5" --jq .object.sha > "$1.tag"
+            gh api "$repo/releases/tags/v0.9.5" > "$1.json"
+            jq -S '{id,tag_name,target_commitish,name,draft,prerelease,assets:[.assets[]|{id,name,size,digest,updated_at}]|sort_by(.id)}' "$1.json" > "$1.assets"
+          }
+          inspect before
+          grep -Fxq '4fc4b6b9d451f7ae6922923760109193baeb5967' before.tag
+          jq -e '.tag_name=="v0.9.5" and (.body|contains("Live Windows validation is pending.")) and any(.assets[]; .name=="Prism.dll" and .digest=="sha256:4ce9c4824c7c061327de77f9a2834ceac9ed968ad7440e373a93d40ae38f6b36")' before.json
+          id=$(jq -r .id before.json)
+          jq -n --rawfile body notes '{body:$body}' | gh api -X PATCH "$repo/releases/$id" --input - --silent
+          inspect after
+          cmp before.tag after.tag
+          cmp before.assets after.assets
+          jq -e --rawfile expected notes '(.body|rtrimstr("\n"))==($expected|rtrimstr("\n"))' after.json
+          echo "Live validation notes verified. Tag and assets unchanged."
