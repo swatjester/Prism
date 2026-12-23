@@ -52,7 +52,7 @@ To load your saved colors automatically, close the editor and enter `/prism auto
 
 Duplicate rows can represent different characters or containers. The character filter only narrows the list. Rules match text across characters. Colored entries reflect your draft. **Suggested** means a palette is available for that item.
 
-Click an existing rule in **Draft** to edit it. Use **Update rule** after a change, then **Save** and `/prism apply`. **Remove rule** follows the same save and apply process. **Reset to saved** discards unsaved draft changes.
+Click an existing rule in **Draft** to edit it. Use **Update rule** after a change, then **Save** and `/prism apply`. **Remove rule** follows the same save and apply process.
 
 ### Choose where colors appear
 
@@ -79,9 +79,24 @@ Expand **Gradient templates**. Click a colored name to copy its palette into the
 
 Editing or deleting a template leaves existing item colors intact. Select the updated template again to change an existing rule. **Restore missing presets** brings back deleted built-ins.
 
-### Save and tune performance
+### Save or export your configuration
 
-- **Save** reuses the chosen file while the tab stays open. **Save As** asks for a destination. **Import JSON** loads a saved draft. If your browser blocks the user folder, use **Download JSON** and move the file into place with Explorer. Check for a numbered filename such as `GeniePrism (1).json`.
+![Editor toolbar with Export JSON open, showing Save As and Download JSON](docs/export.png)
+
+| Control | What it does |
+| --- | --- |
+| **Import JSON** | Load a configuration into the draft. The file on disk stays unchanged until you save. |
+| **Export JSON → Save As…** | Choose a destination for `GeniePrism.json`. Subsequent saves in this tab use that file. |
+| **Export JSON → Download JSON** | Download a copy without changing your save destination or revert point. |
+| **Save** | Choose a file the first time, then write to it again while this tab stays open. |
+| **Revert to Last Save** | Confirm to discard draft changes and return to the last successful Save or Save As, or the configuration loaded at startup. |
+
+If the browser blocks your user folder, choose **Export JSON → Download JSON**. Move the download to `%USERPROFILE%` with Explorer and check that the filename is `GeniePrism.json`. Your browser may have added a number.
+
+In v0.9.3, **Save As…** and **Download JSON** are separate buttons, and **Revert to Last Save** is called **Reset to saved**.
+
+### Tune performance
+
 - A gradient can generate several Genie highlights. **Performance**, **Balanced** and **High** cap each matched phrase at 8, 16 and 32 shades. **Ultra** interpolates per letter. Reduce quality if scrolling slows.
 - The default apply limit is 2,048 generated highlights. You can save larger drafts and adjust quality before applying. Scope counts from `/prism check` count rules, not visible hits.
 
