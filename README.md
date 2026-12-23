@@ -30,7 +30,15 @@ Once the source is registered, Genie checks for updates at startup. Look for upd
 2. Select an item in **Catalog lookup**, or click **New rule** and enter its description under **Match text**. You can start without scanning your inventory.
 3. Pick a gradient and choose the windows. Include **Game** for inventory commands that print in the main window.
 4. Click **Add rule**, then **Save**. On Windows, save the file as `%USERPROFILE%\GeniePrism.json`. To open that folder in Explorer, enter `%USERPROFILE%` in the address bar.
-5. In Genie, run `/prism check`. If validation succeeds, run `/prism apply` and look for fresh text containing the item.
+5. In Genie, run `/prism check`. **Look for a line starting with `[Prism] check OK`.** Your rule counts will vary.
+
+   ```text
+   [Prism] check OK (12 rules) · Validated only. Scope counts (not hits): Game 12, Room 0, Inventory 12.
+   ```
+
+   **Validated only** means the saved rules passed the check. No colors have been applied yet. If you see an error instead of `check OK`, fix it and run the check again.
+
+6. Run `/prism apply`. Look for `[Prism] apply OK`, then check fresh text containing the item in a window you selected.
 
 To load your saved colors automatically, close the editor and enter `/prism auto on`. Confirm the saved setting with `/prism auto`. You can change it while disconnected. Auto-apply is off by default.
 
