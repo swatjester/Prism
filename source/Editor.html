@@ -1,0 +1,527 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Prism • Equipment colors</title>
+<style>
+*{box-sizing:border-box}body{background:#0d1018;color:#e9edf6;font:15px system-ui;margin:4vh auto;padding:0 4%;max-width:1360px}header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:28px;letter-spacing:-1px}h1 b{color:#ba9cff}h2,small{font:600 12px system-ui;letter-spacing:1.5px;text-transform:uppercase;color:#acb7cb}main{display:grid;grid-template-columns:minmax(300px, 1fr) minmax(400px,1.45fr);gap:20px;margin:20px 0}section{background:#161c29;padding:20px;border:1px solid #30384c;border-radius:16px}button,select,input,.file{font:inherit;background:#21293b;color:inherit;border:1px solid #39435a;border-radius:8px;padding:9px;max-width:100%}button,.file,select{cursor:pointer}button:hover,.file:hover,.selected{border-color:#bf9cff;background:#302a47}.primary{background:#c6afff;color:#201431;font-weight:700}.primary:hover{background:#dacaff}p,footer{line-height:1.55;color:#adbbd1;font-size:14px}#items,#rules{overflow:auto;max-height:47vh}#items button,#rules button{display:block;text-align:left;width:100%;margin:6px 0;overflow-wrap:anywhere}#items .meta{display:block;color:#aebbd5;font-size:12px;margin-top:6px}#preview{font:600 23px/1.5 Consolas,monospace;background:#080a10;padding:22px;border-radius:10px;margin:14px 0;overflow-wrap:anywhere;white-space:pre-wrap}#phrase,#search{width:100%;margin:8px 0}input[type=color]{padding:2px;height:39px;width:49px;cursor:pointer}#stops{margin:12px 0}#message{color:#ffe39d}hr{border:0;border-top:1px solid #31394c;margin:20px 0}#count{float:right}a{color:#c7afff}@media(max-width:820px){main{grid-template-columns:1fr}}
+.caution{position:relative;color:#ffda90;border-color:#927546;font:bold 14px system-ui;border-radius:50%;padding:0;width:22px;height:22px}
+.caution span{display:none;position:absolute;bottom:130%;left:-70px;width:min(265px,72vw);font:14px/1.45 system-ui;letter-spacing:normal;text-transform:none;text-align:left;background:#30384c;color:#fff;padding:12px;border-radius:9px;z-index:4}
+.caution:hover span,.caution:focus span{display:block}
+#brief,#line,#shortList,#longList{margin:6px 0 12px;width:100%}#extras button{font-weight:600}
+summary{cursor:pointer;font-weight:650;margin-bottom:12px}#extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;max-height:min(220px,25vh);overflow:auto;margin-top:12px}
+.template{display:flex;gap:3px;min-width:0}.template button:first-child{flex:1;overflow-wrap:anywhere;text-align:left}.template button:last-child{font-size:12px;color:#bed0ec}
+dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:16px;width:min(465px,94vw);padding:22px}dialog::backdrop{background:#060910bd}#templatePreview{font:600 24px/1.4 monospace;overflow-wrap:anywhere;background:#080a10;margin:14px 0;padding:16px}#templateStops{margin-bottom:14px}#templateName{width:100%}#deleteTemplate,#templateError{color:#ffb9ac}
+</style>
+<header><h1><b>◈ Prism</b> 0.9.3 / Equipment colors</h1><div class=row><label class=file>Import JSON<input type=file hidden id=importDraft accept=".json"></label><button id=restore>Reset to saved</button><button id=download>Download JSON</button><button id=saveAs>Save As…</button><button id=save class=primary>Save</button></div></header>
+<p id=destination>Choose a file on first save.</p><div id=message role=status></div>
+<main><section><h2>Brief item names</h2>
+<p>Paste both lists from the same container in the same order.</p>
+<label>Brief list<input id=shortList style="width:100%" placeholder="In the container you see…"></label>
+<label>Rummage list<input id=longList style="width:100%" placeholder="You rummage through the container and see…"></label>
+<button id=pair>Review pairs</button><hr><details open><summary>Gradient templates · <span id=templateCount></span></summary>
+<div class=row><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
+<div id=extras></div></details>
+<dialog id=templateDialog aria-label="Edit gradient template">
+<h2>Gradient template</h2><input id=templateName placeholder="Template name" aria-label="Template name" maxlength=48>
+<div id=templatePreview></div><div class=row id=templateStops></div>
+<div class=row><button id=templatePlus>+ Stop</button><button id=templateMinus>− Stop</button>
+<label><input type=checkbox id=templateBg> Background</label><input id=templateColor aria-label="Background" type=color></div>
+<p id=templateError role=status></p><div class=row><button id=deleteTemplate>Delete</button><button id=cancelTemplate>Cancel</button><button class=primary id=updateTemplate>Save template</button></div></dialog><hr><div class=row><h2>Catalog lookup</h2><label class=file>Load XML<input hidden type=file id=file accept=".xml"></label></div>
+<p id=status></p><select id=who><option value="">All characters</option></select>
+<input id=search placeholder="Search descriptions or containers" aria-label="Search catalog">
+<div class=row><select id=filter aria-label="Category"><option value=all>All items</option><option value=weapons>Weapons</option><option value=armor>Armor</option><option value=ammo>Ammo</option><option value=containers>Containers</option><option value=suggest>Color suggestions</option></select><small id=matches></small></div>
+<p>Duplicate entries may appear across characters or containers. Select an item to preview a rule.</p><div id=items></div></section>
+<section><h2>Startup</h2>
+<label><input type=checkbox id=autoApply> Auto-apply saved highlights at the first game prompt</label>
+<p id=autoState role=status></p>
+<hr><h2>Draft</h2>
+<div class=row><label>Gradient quality <select id=quality><option value=8>Performance · 8</option><option value=16 selected>Balanced · 16</option><option value=32>High · 32</option><option value=0>Ultra · per letter</option></select></label>
+<label>Apply limit <input id=limit type=number min=1 max=4096 step=1 value=2048 required></label><button id=defaultLimit>Use default (2,048)</button></div>
+<p id=count style="float:none;font-weight:bold"></p><p id=budget role=status></p><div id=rules></div><button id=newRule>New rule</button>
+<hr><h2>Color sample · selected rule</h2><div id=preview></div>
+<label>Example line <input id=line placeholder="Blank uses match text"></label>
+<h2>Preview <button type=button class=caution aria-label="Preview limitations" aria-describedby="warning">!<span role=tooltip id=warning>Earlier colors, disabled classes, line breaks and stale rows can change results.</span></button></h2><div id=surfaces></div>
+<label>Exact brief entry, including article<input id=brief maxlength=150 style="width:100%" placeholder="a short description"></label>
+<label><input type=checkbox id=allowShort> Allow a shorter name for this item only</label>
+<p>Leave blank for full text only. Short names share the same colors and windows. Known conflicts block saving.</p><div id=briefPreview></div>
+<label>Match text<input id=phrase maxlength=150></label>
+<div class=row><select id=scope aria-label="Window"></select><select id=preset aria-label="Palette"></select></div>
+<label><input type=checkbox id=whole> Whole phrase (word boundaries)</label><br><label id=arrowOption hidden><input type=checkbox id=forms> Match singular and plural arrows with spaces or hyphens</label><div id=stops class=row></div><div class=row><label><input id=useBg type=checkbox> Match background</label><input type=color id=backing aria-label="Match background color"></div>
+<p id=contrast></p><div class=row><input id=name maxlength=48 placeholder="Name this gradient" aria-label="Gradient name"><button id=remember>Save gradient</button></div>
+<p>Save your configuration to keep named gradients.</p><div class=row><button id=plus>+ Stop</button><button id=minus>− Stop</button><button id=remove>Remove rule</button><button id=commit class=primary>Update rule</button></div>
+<p id=hint></p></section></main>
+<footer>Save GeniePrism.json in your Windows user folder. Run /prism check before /prism apply.</footer>
+<script>
+const $=id=>document.getElementById(id),decode=s=>s.startsWith('__')?'':new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+const old=decode('__OLD__'),pal={Daffodil:['#FFFF31'],Fire:['#FF412B','#FFAE23','#FFF38C','#FFAE23','#FF412B'],Bloom:['#A45AFF','#E9B1FF','#FFF1FF','#E9B1FF','#A45AFF'],Ice:['#70B4FF','#ECFFFF','#70B4FF'],Emerald:['#52D096','#C0FF95','#52D096'],Ruby:['#EF4058','#FFAAAA','#EF4058'],Silver:['#8FABC9','#FFFFFF','#8FABC9'],Gold:['#FFAC29','#FFF4AC','#FFAC29'],Shadow:['#867598','#D9C9FF','#867598']};
+Object.assign(pal,{
+ 'Pearl':['#91A6BA','#D4E3F0','#FFFFFF','#D4E3F0','#91A6BA'],
+ 'Smoke':['#85838E','#C9C8CE','#9899A3','#C9C8CE','#85838E'],
+ 'Frost':['#FFFFFF','#ADBACC','#FFFFFF','#ADBACC','#FFFFFF'],
+ 'Amethyst':['#B276FF','#DBB9FF','#FFFFFF','#DBB9FF','#B276FF'],
+ 'Woodland':['#215C40','#835332','#BF925C','#835332','#215C40'],
+ 'Black ink':['#000000','#444957','#000000']
+});
+
+let custom=[];
+const bg=()=>$('useBg').checked?$('backing').value:'';
+function setBg(value){
+ $('useBg').checked=!!value;
+ $('backing').value=value||'#F4F1E8';
+ $('backing').disabled=!value;
+}
+let hiddenDefaults=[],editing=null,swatches=[];
+function templates(){
+ return [...Object.keys(pal).filter(k=>!hiddenDefaults.includes(k)).map(k=>({Name:k,Colors:pal[k],Background:k==='Black ink'?'#F4F1E8':'',id:k})),...custom.map(p=>({...p,id:'user:'+p.Name}))];
+}
+function palettes(){
+ const chosen=$('preset').value;
+ $('preset').replaceChildren(new Option('Custom'));
+ $('extras').replaceChildren();
+ const all=templates();
+ $('templateCount').textContent=all.length;
+ $('restoreTemplates').disabled=!hiddenDefaults.length;
+ for(const p of all){
+  const title=p.id.startsWith('user:')&&all.some(x=>x.id===p.Name)?p.Name+' (custom)':p.Name;
+  $('preset').add(new Option(title,p.id));
+  const row=document.createElement('div'),b=document.createElement('button'),e=document.createElement('button');
+  row.className='template';
+  paint(b,title,p.Colors,p.Background);b.title='Apply to selected rule';
+  b.onclick=()=>{$('preset').value=p.id;$('preset').onchange()};
+  e.textContent='Edit';e.title='Edit '+title;e.onclick=()=>openTemplate(p);
+  row.append(b,e);$('extras').append(row);
+ }
+ $('preset').value=all.some(p=>p.id===chosen)?chosen:'Custom';
+ if(rows.length)list(false);
+}
+function templatePreview(){
+ paint($('templatePreview'),$('templateName').value||'New gradient',swatches,$('templateBg').checked?$('templateColor').value:'');
+}
+function templateStops(){
+ $('templateStops').replaceChildren();
+ swatches.forEach((c,i)=>{
+  const stop=document.createElement('input');stop.type='color';stop.value=c;stop.title='Color '+(i+1);
+  stop.oninput=()=>{swatches[i]=stop.value;templatePreview()};
+  $('templateStops').append(stop);
+ });
+ $('templateMinus').disabled=swatches.length===1;$('templatePlus').disabled=swatches.length===10;
+ templatePreview();
+}
+function openTemplate(p){
+ editing=p;swatches=p?[...p.Colors]:['#86B7FF','#FFFFFF','#86B7FF'];
+ $('templateName').value=p?.Name||'';$('templateError').textContent='';
+ $('templateBg').checked=!!p?.Background;$('templateColor').value=p?.Background||'#F4F1E8';
+ $('templateColor').disabled=!p?.Background;$('deleteTemplate').hidden=!p;
+ templateStops();$('templateDialog').showModal();
+}
+$('newTemplate').onclick=()=>openTemplate(null);
+$('templatePlus').onclick=()=>{if(swatches.length<10)swatches.push(swatches.at(-1));templateStops()};
+$('templateMinus').onclick=()=>{if(swatches.length>1)swatches.pop();templateStops()};
+$('templateName').oninput=$('templateColor').oninput=templatePreview;
+$('templateBg').onchange=()=>{$('templateColor').disabled=!$('templateBg').checked;templatePreview()};
+$('cancelTemplate').onclick=()=>$('templateDialog').close();
+function changeTemplate(remove){
+ const name=$('templateName').value.trim();
+ if(remove&&(!editing||!confirm('Delete '+editing.Name+'? Existing rules keep their colors.')))return;
+ const others=custom.filter(p=>'user:'+p.Name!==editing?.id);
+ const p={Name:name,Colors:[...swatches],Background:$('templateBg').checked?$('templateColor').value:''};
+ if(!remove&&(!checkNames([...others,p])||templates().some(t=>t.id!==editing?.id&&key(t.Name)===key(name)&&editing?.Name!==name)))
+  return $('templateError').textContent='Choose a unique name of 1–48 characters.';
+ if(editing&&!editing.id.startsWith('user:'))hiddenDefaults.push(editing.id);
+ if(!remove)others.push(p);
+ custom=others;$('templateDialog').close();palettes();stops();
+ msg('Templates updated. Save your configuration to keep changes.');
+}
+$('deleteTemplate').onclick=()=>changeTemplate(true);
+$('updateTemplate').onclick=()=>changeTemplate(false);
+$('restoreTemplates').onclick=()=>{
+ if(!confirm('Restore missing built-ins? Templates with your own versions keep their current colors.'))return;
+ hiddenDefaults=hiddenDefaults.filter(k=>custom.some(p=>key(p.Name)===key(k)));
+ palettes();msg('Missing presets restored. Save to keep changes.');
+};
+const key=s=>s.trim().toLowerCase();
+function checkNames(a){
+ const taken=new Set(['Custom'].map(key));
+ return Array.isArray(a)&&a.every(p=>{
+  if(!p||typeof p.Name!=='string'||!key(p.Name)||p.Name.length>48||taken.has(key(p.Name))||
+     !valid({Text:'sample',Window:'main',Colors:p.Colors,Background:p.Background}))return false;
+  taken.add(key(p.Name));return true;
+ });
+}
+$('remember').onclick=()=>{
+ const p={Name:$('name').value.trim(),Colors:[...colors],Background:bg()};
+ if(templates().some(t=>key(t.Name)===key(p.Name))||!checkNames([...custom,p]))return msg('Choose a unique gradient name (1–48 characters).');
+ custom.push(p);palettes();$('preset').value='user:'+p.Name;$('name').value='';
+ msg('Gradient added to the draft. Save JSON to keep it. Existing rules keep their own colors.');
+};
+function contrast(){
+ const lum=c=>{
+  const v=c.map(n=>n/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+  return .2126*v[0]+.7152*v[1]+.0722*v[2];
+ };
+ const base=lum((bg()||'#080a10').slice(1).match(/../g).map(x=>parseInt(x,16)));
+ const sample=document.createElement('div');paint(sample,'X'.repeat(100),colors);
+ const min=Math.min(...Array.from(sample.children,s=>{
+  const l=lum(s.style.color.match(/\d+/g).map(Number));
+  return (Math.max(l,base)+.05)/(Math.min(l,base)+.05);
+ }));
+ $('contrast').textContent=(min<4.5?'Low contrast · ':'')+min.toFixed(1)+'∶1 minimum sampled against '+(bg()||'the dark preview')+'. Genie may override either color.';
+ $('contrast').style.color=min<4.5?'#FFD083':'';
+}
+const categories={
+ weapons:/\b(?:(?:broad|long|short|great|back|bastard|two-handed)?sword|dagger|knife|knives|rapier|sabre|saber|scimitar|katana|zweihander|riste|katar|gladius|falchion|seax|mace|hammer|warhammer|axe|greataxe|hatchet|maul|staff|staves|spear|pike|halberd|lance|glaive|trident|javelin|club|flail|whip|blade|(?:long|short|cross|composite)?bow|arbalest|sling|bola)s?\b/i,
+ armor:/\b(?:armou?r|mail|chainmail|plate|breastplate|cuirass|hauberk|helm|helmet|coif|balaclava|mask|greave|vambrace|gauntlet|gorget|bracer|aventail|shield|buckler|targe|leather|scale|chain|handwrap|parry stick)s?$/i,
+ ammo:/\b(?:arrow|bolt|quarrel|bullet|sling stone|pellet|dart)s?$/i,
+ containers:/\b(?:bag|pouch|backpack|pack|rucksack|haversack|satchel|sack|quiver|sheath|scabbard|holster|case|box|chest|bottle|flask|purse|wallet|basket|baldric|bandolier|backstay|backsheath|knapsack|kit|tote|bundle|hip-sack|container)s?$/i
+};
+function category(text,nested=false){
+ const head=text.replace(/^(?:an?|some|the) +/i,"").split(/\s+(?:with|of|inlaid|etched|engraved|adorned|decorated|studded|stitched|trimmed|bearing|set|bezel-set|wrapped|embellished|featuring|painted|containing)\s+/i)[0].trim();
+ if(nested||categories.containers.test(head))return 'containers';
+ for(const k of ['ammo','armor','weapons'])if(categories[k].test(head))return k;
+ return '';
+}
+const hints={Fire:/\b(fiery|flaming|orange|ember)\b/i,Bloom:/\b(purple|violet|amethyst|lavender)\b/i,Ice:/\b(blue|azure|sapphire|icy|cyan)\b/i,Emerald:/\b(green|emerald|jade)\b/i,Ruby:/\b(red|crimson|scarlet|ruby)\b/i,Silver:/\b(white|silver|silvery|platinum)\b/i,Gold:/\b(gold|golden|amber)\b/i,Shadow:/\b(black|shadowy|ebony|onyx)\b/i,Daffodil:/\byellow\b/i};
+const suggest=text=>Object.keys(hints).find(k=>hints[k].test(text));
+const seg=new Intl.Segmenter('en',{granularity:'grapheme'}),chars=s=>Array.from(seg.segment(s),x=>x.segment);
+const windowsById={main:'Game',room:'Room',backpack:'Inventory'};
+const scopeName=w=>w==='*'?'All highlight-enabled windows':w.split(',').map(id=>windowsById[id]).join(' + ');
+const validScope=w=>typeof w==='string'&&(w==='*'||(w.split(',').every(id=>Object.hasOwn(windowsById,id))&&new Set(w.split(',')).size===w.split(',').length));
+function selectScope(w){
+ if(![...$('scope').options].some(o=>o.value===w))$('scope').add(new Option(scopeName(w),w));
+ $('scope').value=w;
+}
+for(const w of ['*','main,room,backpack','main,room','main,backpack','room,backpack','main','room','backpack'])selectScope(w);
+let catalogLoaded=false;
+let locked=false,baseline=old;let rows=[],rules=[],index=0,colors=[],dirty=false,replacement=-1;
+const msg=s=>$('message').textContent=s;
+function parse(xml){
+ if(!xml)return;
+ let d=new DOMParser().parseFromString(xml,'application/xml');
+ if(!d.querySelector('ArrayOfCharacterData')||d.querySelector('parsererror'))return msg('Invalid catalog. Choose InventoryView.xml.');
+ catalogLoaded=true;rows=[];
+ for(let c of d.querySelectorAll('CharacterData')){
+ let name=c.querySelector('name')?.textContent||'Unknown',source=c.querySelector('source')?.textContent||'';
+ for(let n of c.querySelectorAll('ItemData > tap')){
+ let text=n.textContent.trim();if(!text)continue;
+ let path=[source];for(let a=n.parentElement.parentElement.closest('ItemData');a;a=a.parentElement.closest('ItemData'))path.splice(1,a.querySelector(':scope > tap')?.textContent);
+ let type=category(text,!!n.parentElement.querySelector('ItemData')),key=suggest(text);
+ rows.push({text,name,path:path.join(' › '),type,key});
+ }}
+ $('who').replaceChildren(new Option('All characters',''),...[...new Set(rows.map(r=>r.name))].map(n=>new Option(n,n)));
+ $('status').textContent=rows.length+' catalog entries • read only';list();
+}
+function renderCatalogRow(button,text,compiled){
+ const hits=[];
+ for(const {rule,re,i} of compiled){
+  if(!re)continue;
+  for(const m of [...text.matchAll(re),...briefHits(text,rule.Brief)]){
+   const start=m.index,end=start+m[0].length;
+   if(!hits.some(h=>start<h.end&&end>h.start))hits.push({start,end,i,rule});
+  }
+ }
+ const indices=[...new Set(hits.map(h=>h.i))];
+ let at=0;
+ for(const h of hits.sort((a,b)=>a.start-b.start)){
+  if(at<h.start)button.append(text.slice(at,h.start));
+  const span=document.createElement('span');
+  paint(span,text.slice(h.start,h.end),h.rule.Colors,h.rule.Background);
+  button.append(span);at=h.end;
+ }
+ if(at<text.length)button.append(text.slice(at));
+ return indices;
+}
+function list(reset=true){
+ const scroll=reset?0:$('items').scrollTop;
+ const compiled=rules.map((rule,i)=>({rule,i,re:matcher(rule)}));
+ const presets=templates();
+ const names=rules.map(r=>{
+  const matches=presets.filter(p=>p.Colors.join().toLowerCase()===r.Colors.join().toLowerCase()&&p.Background.toLowerCase()===(r.Background||'').toLowerCase());
+  return (matches.length===1?matches[0].Name:'Rule')+' · '+scopeName(r.Window);
+ });
+
+ let f=$('filter').value,q=$('search').value.toLowerCase(),w=$('who').value;
+ const available=new Map(presets.map(p=>[p.Name,p]));
+ let found=rows.filter(r=>(!w||r.name===w)&&((r.text+' '+r.path).toLowerCase().includes(q))&&(f==='all'||(f==='suggest'?available.has(r.key):r.type===f)));
+ $('matches').textContent=found.length+' found';$('items').replaceChildren();
+ for(let r of found.slice(0,200)){
+ let b=document.createElement('button'),s=document.createElement('span');const hits=renderCatalogRow(b,r.text,compiled);
+ s.className='meta';
+ s.textContent=[r.name,r.path,hits.length?hits.map(i=>names[i]).join(' · '):available.has(r.key)?'Suggested · '+r.key:''].filter(Boolean).join(' · ');
+ b.append(s);
+ b.onclick=()=>{
+  if(hits.length)return edit(hits[0],rules[hits[0]],r.text);
+  const p=available.get(r.key);edit(-1,{Text:r.text,Colors:p?.Colors||['#FFFFFF'],...(p?.Background?{Background:p.Background}:{}),Window:'backpack'},r.text);
+ };$('items').append(b);
+ }if(found.length>200)$('items').append('Showing first 200. Narrow the search.');
+ $('items').scrollTop=scroll;
+}
+function start(){
+ $('status').textContent='Choose InventoryView.xml to browse items.';
+ parse(decode('__CAT__'));
+ if(old){loadSaved();return}
+ edit(-1);msg('Select a catalog item or enter match text.');
+}
+function paint(el,text,c,back=""){
+ el.replaceChildren();let a=chars(text),n=Math.max(1,a.filter(x=>x.trim()).length-1),j=0;
+ for(let ch of a){if(!ch.trim()){if(back){let space=document.createElement("span");space.style.backgroundColor=back;space.textContent=ch;el.append(space)}else el.append(ch);continue}
+ let x=j*(c.length-1)/n;
+ let q=Number($('quality').value),mirror=c.every((v,i)=>v.toLowerCase()===c[c.length-1-i].toLowerCase());
+ if(q&&(mirror?Math.ceil((n+1)/2):n+1)>q){
+  let position=mirror?2*Math.min(j,n-j):j;
+  let bucket=Math.floor((2*position*(q-1)+n)/(2*n));
+  x=bucket*(c.length-1)/((q-1)*(mirror?2:1));
+ }
+ j++;
+ let k=Math.floor(x),v=document.createElement('span');
+ let rgb=[1,3,5].map(i=>{let ch=h=>parseInt(h.slice(i,i+2),16),z=ch(c[k])*(1-(x-k))+ch(c[k+1]||c[k])*(x-k);return z%1===.5?Math.round(z/2)*2:Math.round(z)});
+ v.style.backgroundColor=back;v.style.color='rgb('+rgb+')';v.textContent=ch;el.append(v);}
+}
+const plain=s=>key(s).replace(/^(?:an?|some|the) +/,'');
+function compatible(text,b,manual=false){
+ const words=plain(text).split(/ +/),brief=plain(b).split(/ +/);
+ if(!manual&&(brief.length<2||words[0]!==brief[0]))return false;
+ let i=0;for(const w of words)if(w===brief[i]&&++i===brief.length)return true;
+ return false;
+}
+function problem(r,all,checkCatalog=true){
+ const b=r.Brief,manual=r.AllowShort===true;
+ if('AllowShort' in r&&typeof r.AllowShort!=='boolean')return 'Invalid short-name override.';
+ if(!b)return '';
+ if(r.ArrowForms||typeof b!=='string'||b.length>150||!/^(?:an?|some) [\p{L}\p{N}_'’-]+(?: [\p{L}\p{N}_'’-]+)*$/iu.test(b)||(!manual&&/^hip pouch$/.test(plain(b)))||!compatible(r.Text,b,manual)||plain(b)===plain(r.Text))return manual?'Include a, an or some and words from the full name in order.':'Use a distinctive brief entry or enable the shorter-name override.';
+ if(all.some(o=>o!==r&&(compatible(o.Text,b,manual)||plain(o.Text)===plain(b)||(o.Brief&&plain(o.Brief)===plain(b)))))return 'Another rule could match this brief name.';
+ if(checkCatalog&&rows.some(o=>plain(o.text)!==plain(r.Text)&&compatible(o.text,b,manual)))return 'Another catalog description could match this brief name.';
+ return '';
+}
+function entries(line){
+ const m=line.trim().match(/\b(?:you|and) see (.+?)\.?$/i);
+ if(!m)return [];
+ return m[1].split(/(?:, (?:and )?| and )(?=(?:an?|some) )/i);
+}
+const genericBrief=b=>/^(?:hip|belt|waist|shoulder|thigh|back|arm|leg|wrist) (?:pouch|bag|pack|quiver|sheath|case)$/.test(plain(b));
+function pairLists(){
+ if(dirty)return msg('Commit your current edit first.');
+  const a=entries($('shortList').value),b=entries($('longList').value);
+  if(!a.length||a.length!==b.length)return msg('Paste two complete lists in the same order with equal item counts.');
+  const list=b.map((v,i)=>[v,a[i]]);
+ let added=0,skips=[];
+ const next=rules.map(r=>({...r}));
+ for(const [long,short] of list){
+  const matches=next.filter(r=>plain(r.Text)===plain(long));
+  if(matches.length!==1||matches[0].Brief||list.filter(x=>plain(x[1])===plain(short)).length!==1){skips.push(short);continue}
+  if(genericBrief(short)){skips.push(short);continue}
+  const r=matches[0];delete r.AllowShort;r.Brief=short;
+  const why=problem(r,next);
+  if(why){delete r.Brief;skips.push(short);continue}
+  if(confirm('Use this exact brief entry?\n\n'+r.Text+'\n→ '+short+'\n\nIdentical brief descriptions cannot be distinguished.')){
+   added++;
+  }else delete r.Brief;
+ }
+ if(added){rules=next;edit(index>=0?index:0)}
+ msg(added+' brief names added to draft. '+(skips.length?'Skipped ambiguous, generic, already paired or missing rules: '+skips.join(' · '):'')+' Review scopes and save.');
+}
+$('pair').onclick=pairLists;
+function briefHits(line,b){
+ if(!b)return [];
+ const re=new RegExp(String.raw`(?:^|\bsee |, (?:and )?|\band )(`+b+String.raw`)(?=, | and (?:an?|some) |\.?$)`,'giu');
+ return Array.from(line.matchAll(re),m=>({0:m[1],index:m.index+m[0].length-m[1].length}));
+}
+
+function draw(){
+ $('rules').replaceChildren();rules.forEach((r,i)=>{let b=document.createElement('button');paint(b,r.Text,r.Colors,r.Background);if(r.Brief){b.append(r.AllowShort?' → manual · ':' → ');let v=document.createElement('span');paint(v,r.Brief,r.Colors,r.Background);b.append(v)}b.append(' · '+cost([r])+' highlights · '+scopeName(r.Window)+' · '+catalogLabel(r));if(i===index)b.className='selected';b.onclick=()=>edit(i);$('rules').append(b)});
+ if(rows.length)list(false);
+ budget();
+}
+function budget(){
+ const total=cost(rules),limit=Number($('limit').value);
+ $('count').textContent=rules.length+' items · '+total+' estimated highlights';
+ $('budget').textContent=!$('limit').checkValidity()?'Enter a whole limit from 1 to 4096.':!total?'Empty draft. Use /prism clear to remove active highlights.':total>limit?'You can save. Apply blocked above '+limit+'. Try a lower quality.':total>256?'Large draft. Check scrolling speed after applying.':'Within apply limit. Run /prism check to verify.';
+
+}
+const cost=a=>a.reduce((v,r)=>{
+ let el=document.createElement('div');paint(el,r.Text,r.Colors);
+ return v+(r.Brief?cost([{...r,Text:r.Brief,Brief:null}]):0)+new Set(Array.from(el.children,s=>s.style.color)).size;
+},0);
+function edit(i,r=rules[i]||{Text:'',Window:'backpack',Colors:['#FFFFFF']},example=''){
+ if(dirty&&!confirm('Discard pending changes to this item?'))return;
+ $('allowShort').checked=r.AllowShort===true;$('brief').value=r.Brief||'';index=i;dirty=r!==rules[i]&&!!r.Text;$('forms').checked=r.ArrowForms===true;$('phrase').value=r.Text;selectScope(r.Window);$('whole').checked=r.WholePhrase===true;$('line').value=example;setBg(r.Background);colors=[...r.Colors];$('commit').textContent=i<0?'Add rule':'Update rule';$('remove').disabled=i<0;draw();stops();preview();
+}
+function matcher(r){
+ if(!valid(r))return null;
+ const word=String.raw`[\p{L}\p{Mn}\p{Nd}\p{Pc}]`;
+ const literal=r.Text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const body=r.ArrowForms?r.Text.replace(/ arrows?$/i,'').split(/[ -]/).join('[ -]')+' arrows?':literal;
+ return new RegExp(r.ArrowForms||r.WholePhrase?'(?<!'+word+')'+body+'(?!'+word+')':body,'giu');
+}
+function catalogLabel(r){
+ if(!catalogLoaded)return 'catalog unavailable';
+ const re=matcher(r);
+ if(!re)return 'invalid match';
+ let n=0;
+ for(const row of rows){re.lastIndex=0;if(re.test(row.text))n++}
+ return n===0?'0 catalog matches · unconfirmed':n+' catalog matches across all characters';
+}
+const arrowText=s=>/^[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)* arrows?$/iu.test(s);
+function preview(){
+ $('arrowOption').hidden=!$('forms').checked&&!arrowText($('phrase').value);
+ const r={Text:$('phrase').value,Colors:colors,Window:$('scope').value,ArrowForms:$('forms').checked,WholePhrase:$('whole').checked};
+ const line=$('line').value||r.Text,re=matcher(r);
+ r.AllowShort=$('allowShort').checked;r.Brief=$('brief').value.trim();
+ const why=(!r.AllowShort&&r.Brief&&r.Brief!==rules[index]?.Brief&&genericBrief(r.Brief))?'Enable the shorter-name override for this generic entry.':problem(r,rules.filter((_,i)=>i!==index));
+ paint($('briefPreview'),why?'':r.Brief,colors,bg());
+ if(why)$('briefPreview').textContent=why;
+ const found=re?[...line.matchAll(re),...briefHits(line,why?'':r.Brief)].sort((a,b)=>a.index-b.index):[];
+ paint($('preview'),r.Text,colors,bg());contrast();
+ $('surfaces').replaceChildren();
+ for(const [id,title] of Object.entries(windowsById)){
+  let row=document.createElement('p'),enabled=r.Window==='*'||r.Window.split(',').includes(id);
+  row.dataset.surface=id;
+  row.append(title+' · '+(!enabled?'excluded':!re?'invalid':found.length?'eligible':'no match')+' — ');
+  let at=0;
+  if(enabled)for(const m of found){
+   row.append(line.slice(at,m.index));
+   let hit=document.createElement('span');paint(hit,m[0],colors,bg());row.append(hit);at=m.index+m[0].length;
+  }
+  row.append(line.slice(at));$('surfaces').append(row);
+ }
+ $('hint').textContent=(dirty?'Commit this edit before saving. ':'')+catalogLabel(r)+'. '+(!re?'Check word boundaries and arrow options. ':'');
+}
+$('line').oninput=preview;
+$('newRule').onclick=()=>edit(-1);
+function stops(){
+ const saved=templates().find(p=>p.Colors.join().toLowerCase()===colors.join().toLowerCase()&&p.Background.toLowerCase()===bg().toLowerCase());
+ $('preset').value=saved?.id||'Custom';
+ $('stops').replaceChildren();colors.forEach((c,i)=>{let a=document.createElement('input');a.type='color';a.value=c;a.title=c;a.oninput=()=>{colors[i]=a.value;a.title=a.value;dirty=true;$('preset').value='Custom';preview()};$('stops').append(a)});
+}
+palettes();
+$('preset').onchange=()=>{
+ const k=$('preset').value,p=custom.find(p=>'user:'+p.Name===k);
+ if(k==='Custom')return;
+ colors=[...(p?p.Colors:pal[k])];
+ setBg(p?p.Background:k==='Black ink'?'#F4F1E8':'');
+ dirty=true;stops();$('preset').value=k;preview();
+};
+$('useBg').onchange=$('backing').oninput=()=>{
+ $('backing').disabled=!$('useBg').checked;dirty=true;stops();preview();
+};
+$('plus').onclick=()=>{if(colors.length<10)colors.push(colors.at(-1));dirty=true;stops();preview()};
+$('minus').onclick=()=>{if(colors.length>1)colors.pop();dirty=true;stops();preview()};
+$('allowShort').onchange=$('brief').oninput=$('whole').onchange=$('forms').onchange=$('phrase').oninput=$('scope').onchange=()=>{dirty=true;preview()};
+$('commit').onclick=()=>{
+ let r={...(rules[index]||{}),Text:$('phrase').value,Window:$('scope').value,Colors:colors};
+ const short=$('brief').value.trim();
+ if(short)r.Brief=short;else delete r.Brief;
+ if(short&&$('allowShort').checked)r.AllowShort=true;else delete r.AllowShort;
+ const why=(!r.AllowShort&&r.Brief&&r.Brief!==rules[index]?.Brief&&genericBrief(r.Brief))?'Enable the shorter-name override for this generic entry.':problem(r,rules.filter((_,i)=>i!==index));
+ if(why)return msg(why);
+ if(bg())r.Background=bg();else delete r.Background;
+ if($('whole').checked)r.WholePhrase=true;else if('WholePhrase' in r)r.WholePhrase=false;
+ if($('forms').checked)r.ArrowForms=true;else if('ArrowForms' in r)r.ArrowForms=false;
+ if(!valid(r))return msg('Check phrase length and word boundaries. Arrow variants require a solid color and a phrase ending in arrow or arrows.');
+ if(!r.Text||r.Text.length>150||rules.some((x,i)=>i!==index&&x.Text.toLowerCase()===r.Text.toLowerCase()))return msg('Enter a unique phrase of 1–150 characters.');
+ let i=index<0?rules.length:index;rules[i]=r;dirty=false;edit(i);msg('Draft updated. Save to use in Genie.');
+};
+$('remove').onclick=()=>{if(!confirm('Remove this rule from the draft?'))return;dirty=false;rules.splice(index,1);edit(rules.length?0:-1)};
+function valid(r){
+ return r&&typeof r.Text==='string'&&r.Text.trim()&&r.Text.length<=150&&!/[\x00-\x1f\x7f-\x9f]/.test(r.Text)&&
+ (!('Background' in r)||typeof r.Background==='string'&&(r.Background===''||/^#[a-f0-9]{6}$/i.test(r.Background)))&&
+ validScope(r.Window)&&(!('WholePhrase' in r)||typeof r.WholePhrase==='boolean')&&
+ (!r.WholePhrase||(/^[\p{L}\p{Mn}\p{Nd}\p{Pc}]/u.test(r.Text)&&/[\p{L}\p{Mn}\p{Nd}\p{Pc}]$/u.test(r.Text)))&&Array.isArray(r.Colors)&&r.Colors.length>=1&&r.Colors.length<=10&&
+ r.Colors.every(c=>typeof c==='string'&&/^#[a-f\d]{6}$/i.test(c))&&
+ (!('ArrowForms' in r)||typeof r.ArrowForms==='boolean')&&
+ (!r.ArrowForms||(r.Colors.length===1&&arrowText(r.Text)));
+}
+$('quality').onchange=()=>{draw();preview()};
+let initialAuto=false;
+function showAuto(){
+ const changed=$('autoApply').checked!==initialAuto;
+ $('autoState').textContent=changed?'Unsaved. Click Save or use /prism auto '+($('autoApply').checked?'on':'off')+' in Genie.':'Verify the active file with /prism auto.';
+}
+$('autoApply').onchange=showAuto;
+if(window.addEventListener)window.addEventListener('beforeunload',e=>{
+ if(!locked&&$('autoApply').checked!==initialAuto){e.preventDefault();e.returnValue=true}
+});
+$('limit').oninput=budget;
+$("defaultLimit").onclick=()=>{$("limit").value=2048;budget();msg("Apply limit set to 2,048 in this draft. Save to keep it.")};
+$('importDraft').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file||busy)return;
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const enc=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':'utf-8';
+  const raw=new TextDecoder(enc,{fatal:true}).decode(bytes);
+  if(confirm('Replace the editor draft with this file? Unsaved edits will be lost. The disk configuration stays unchanged until saved.'))loadSaved(raw,true);
+ }catch{msg('Could not read that file.')}
+};
+function readDraft(raw){
+ let data;
+ raw=raw.replace(/^\uFEFF/,'').trim();
+ if(!raw||raw==='INVALID EMPTY FILE')throw Error('The file is empty.');
+ try{data=JSON.parse(raw);if(typeof data==='string')data=JSON.parse(data)}
+ catch(e){throw Error('Invalid JSON. '+(e.message.match(/(?:position|line) \d+[^)]*/)?.[0]||'Check that the file contains only JSON, in UTF-8.'))}
+ const legacy=Array.isArray(data);
+ if(!legacy&&![6,7,8].includes(data?.Version))throw Error('Expected a rule array or Prism version 6, 7 or 8.');
+ const a=legacy?data:data.Rules;
+ if(!Array.isArray(a))throw Error('Missing Rules array.');
+ const bad=a.findIndex(r=>!valid(r));
+ if(bad>=0)throw Error('Check item '+(bad+1)+' for invalid text, scope, colors or matching options.');
+ for(const r of a){const why=problem(r,a,false);if(why)throw Error(r.Text+' — '+why)}
+ let g=legacy||data.Gradients===undefined?[]:data.Gradients;
+ if(!Array.isArray(g))throw Error('Gradients must be an array.');
+ g=g.map(p=>({Background:'',...p}));
+ if(!checkNames(g))throw Error('Check named gradients for duplicate names, invalid colors or backgrounds.');
+ const q=data.Version>=7?data.Quality:0,l=data.Version>=7?data.ApplyLimit:2048;
+ if(![0,8,16,32].includes(q)||!Number.isInteger(l)||l<1||l>4096)throw Error('Invalid Quality or ApplyLimit.');
+ const hidden=data.HiddenDefaults??[];
+ if(!Array.isArray(hidden)||hidden.some(k=>typeof k!=='string'||!Object.hasOwn(pal,k)))throw Error('Invalid template settings.');
+ if(!legacy&&'AutoApply' in data&&typeof data.AutoApply!=='boolean')throw Error('AutoApply must be true or false.');
+ return {a,g,q,l,hidden,auto:data.AutoApply===true};
+}
+function loadSaved(raw=baseline,importing=false){
+ let d;
+ try{d=readDraft(raw)}catch(e){
+  if(importing)return msg('Import failed. '+e.message+' Draft unchanged.');
+  locked=true;$('restore').disabled=true;
+  return msg('Startup file could not load. '+e.message+' Use Import JSON to recover a copy. The original is protected.');
+ }
+ const {a,g,q,l,hidden}=d;hiddenDefaults=hidden;$('autoApply').checked=d.auto;if(!importing)initialAuto=d.auto;showAuto();
+ $('quality').value=q;$('limit').value=l;custom=g;palettes();
+ rules=a;dirty=false;edit(a.length?0:-1);
+ if(locked){baseline='';target=null;locked=false}
+ msg((importing?'Imported ':'Loaded ')+a.length+' items and '+g.length+' named gradients.');
+}
+let target=null,busy=false;
+$('restore').disabled=!old;
+$('restore').onclick=()=>{if(confirm('Discard this draft and reload saved rules?'))loadSaved()};
+$('file').onchange=async e=>{if(e.target.files[0]){parse(await e.target.files[0].text());draw();preview()}};
+$('search').oninput=$('who').onchange=$('filter').onchange=list;
+async function save(mode){
+ if(busy)return;
+ if(locked)return msg('Import a valid configuration before saving.');
+ if(new Set(rules.map(r=>r.Text.toLowerCase())).size!==rules.length)return msg('Resolve duplicate rules before saving.');
+ if(dirty)return msg('Click Add rule or Update rule to commit the pending item before saving.');
+ if(!$('limit').checkValidity())return msg('Enter an apply limit from 1 to 4096.');
+ for(const r of rules){const why=problem(r,rules);if(why)return msg(r.Text+' — '+why)}
+ const data=JSON.stringify({Version:rules.some(r=>r.Brief)?8:7,Quality:Number($('quality').value),ApplyLimit:Number($('limit').value),Rules:rules,Gradients:custom,HiddenDefaults:hiddenDefaults,AutoApply:$('autoApply').checked===true},null,2),name='GeniePrism.json';
+ const tip='Use Download JSON, then copy the file to %USERPROFILE% as GeniePrism.json in File Explorer after backing up the original.';
+ if(mode==='download'){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  return msg('Download requested. Check for a numbered filename before copying into your user folder.');
+ }
+ if(!window.showSaveFilePicker)return msg('This browser has no direct file picker. '+tip);
+ busy=true;
+ try{
+  const h=mode==='save'&&target?target:await showSaveFilePicker({suggestedName:name,types:[{description:'Prism configuration',accept:{'application/json':['.json']}}]});
+  if(h.name.toLowerCase()!==name.toLowerCase())return msg('Choose GeniePrism.json. Keep your rescue file separate.');
+  const current=await (await h.getFile()).text();
+  if(current!==baseline&&(current.length||target&&await h.isSameEntry(target)))return msg('This file differs from the loaded copy. It was left untouched. Save As to a new file in another folder or use Download JSON.');
+  const w=await h.createWritable();
+  try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch{}throw e}
+  if(await (await h.getFile()).text()!==data)return msg('Save could not be verified. Check the file in Genie with /prism auto.');
+  initialAuto=JSON.parse(data).AutoApply;showAuto();
+  target=h;baseline=data;$('restore').disabled=false;
+  $('destination').textContent='Save reuses the chosen GeniePrism.json until you close this tab. Save As chooses another location.';
+  msg('Saved. Verify with /prism auto. Genie reads only %USERPROFILE%\\GeniePrism.json. Run /prism check before applying.');
+ }catch(e){msg(e.name==='AbortError'?'Save canceled. Draft retained.':e.name+' — '+e.message+' '+tip)}
+ finally{busy=false}
+}
+$('save').onclick=()=>save('save');$('saveAs').onclick=()=>save('as');$('download').onclick=()=>save('download');start();
+</script>

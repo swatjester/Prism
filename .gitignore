@@ -1,0 +1,15 @@
+*.dll
+*.pdb
+*.zip
+bin/
+obj/
+out/
+.genie/
+.vs/
+.idea/
+GeniePrism*.json
+InventoryView*.xml
+Editor.html
+!source/Editor.html
+*.log
+.env*

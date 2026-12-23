@@ -1,0 +1,124 @@
+using Genie.Plugins;
+using static Palette;
+
+public sealed class Prism : IGeniePlugin
+{
+    public string Id => "prism";
+    public string Name => "Prism";
+    public string Version => "0.9.3";
+    public string Author => "Codex";
+    public string Description => "Per-letter equipment highlights. Type /prism help.";
+    public string MinHostVersion => "5.0.0";
+    public bool Enabled {get;set;} = true;
+    IPluginHost host = null!;
+    Session session=null!;
+    public void Initialize(IPluginHost h){host=h;session=new Session(h);ShowHelp();}
+    void ShowHelp(){
+        host.Echo($"[Prism {Version}] Equipment colors");
+        host.Echo("/prism check — Validate saved rules and count highlights.");
+        host.Echo("/prism apply — Apply saved colors to this session.");
+        host.Echo("/prism edit — Edit colors and the auto-apply setting.");
+        host.Echo("/prism auto [on|off] — Check or save auto-apply, even offline.");
+        host.Echo("/prism clear — Remove this session’s Prism highlights.");
+        host.Echo("/prism baseline — Show highlight counts and class states.");
+    }
+    readonly Startup startup=new();
+    static string ConfigPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"GeniePrism.json");
+    public void Shutdown(){startup.Cancel();session?.Dispose();}
+    public string OnGameText(string text,string stream)=>text;
+    public void OnXml(string xml){}
+    public void OnCommandSent(string command){}
+    public void OnVariableChanged(string name,string value){}
+    // Run on the same Genie event loop as manual input, after profile loading.
+    public void OnPrompt(){
+        if(!Enabled)return;
+        try{
+            var json=startup.Take(()=>File.Exists(ConfigPath)?File.ReadAllText(ConfigPath):null);
+            if(json!=null)ChangeRules("apply",json,true);
+        }catch(Exception e){host.Echo("[Prism] Auto-apply failed. "+e.GetBaseException().Message);}
+    }
+    static string NonEmpty(string path){
+        var text=File.ReadAllText(path);
+        return string.IsNullOrWhiteSpace(text)?"INVALID EMPTY FILE":text;
+    }
+    public static string Render(string xml,string json)
+    {
+        using var reader=new StreamReader(typeof(Prism).Assembly.GetManifestResourceStream("Editor.html")!);
+        static string Encode(string s)=>Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(s));
+        return reader.ReadToEnd().Replace("__CAT__",Encode(xml)).Replace("__OLD__",Encode(json));
+    }
+    public string? OnInput(string input)
+    {
+        var words=input.Trim().Split(' ',2,StringSplitOptions.RemoveEmptyEntries);
+        if(words.Length==0||!words[0].Equals("/prism",StringComparison.OrdinalIgnoreCase))return input;
+        var path=ConfigPath;
+        try{
+            var op=words.Length==2?words[1].Trim().ToLowerInvariant():"help";
+            if(op is "auto" or "auto status" or "auto on" or "auto off"){
+                if(!File.Exists(path)){
+                    host.Echo("[Prism] No saved configuration at "+path+". Save your rules first.");
+                    return null;
+                }
+                if(op is "auto on" or "auto off"){
+                    var backup=Startup.Set(path,op=="auto on");
+                    if(backup!=null)host.Echo("[Prism] Backup: "+backup);
+                }
+                var enabled=Startup.Enabled(File.ReadAllText(path));
+                host.Echo($"[Prism] Saved auto-apply {(enabled?"ON":"OFF")} · {path}");
+                host.Echo(startup.Pending?"[Prism] Startup check pending at first prompt.":
+                    "[Prism] Startup check finished or canceled. Setting takes effect next load.");
+                return null;
+            }
+            if(op=="baseline"){
+                foreach(var line in session.Baseline())host.Echo("[Prism] "+line);
+                return null;
+            }
+            if(op=="edit"){
+                var config=host.GetType().GetProperty("Config")?.GetValue(host);
+                var root=config?.GetType().GetProperty("DataRoot")?.GetValue(config) as string
+                    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Genie5");
+                var catalog=Path.Combine(root,"InventoryView.xml");
+                string xml="";
+                try{if(File.Exists(catalog))xml=File.ReadAllText(catalog);}catch(IOException){host.Echo("[Prism] Catalog busy. Use Load XML.");}
+                var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GeniePrism");
+                Directory.CreateDirectory(folder);
+                var page=Path.Combine(folder,"Editor.html");
+                File.WriteAllText(page,Render(xml,File.Exists(path)?NonEmpty(path):""));
+                host.Echo("[Prism] Local editor "+page+" · catalog "+catalog);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page){UseShellExecute=true});
+                return null;
+            }
+            if(op is not ("apply" or "clear" or "check")){
+                ShowHelp();return null;
+            }
+            if(op is "clear" or "apply")startup.Cancel();
+            ChangeRules(op,op=="clear"?"":File.ReadAllText(path),false);
+        }catch(Exception e){host.Echo("[Prism] "+e.GetBaseException().Message);}
+        return null;
+    }
+    void ChangeRules(string op,string json,bool automatic){
+            int limit=2048;
+            List<Paint> rules=op=="clear"?[]:Generate(json,out limit);
+            if(rules.Count>limit){
+                host.Echo($"[Prism] {rules.Count} highlights exceed apply limit {limit}. No changes. Lower quality or adjust the limit in /prism edit.");
+                return;
+            }
+            if(rules.Count>256)host.Echo("[Prism] Large set. Watch for slow scrolling. Use /prism clear if needed.");
+            var result=op=="check"?"Validated only.":Install(rules);
+            if(op!="clear"){
+                int Count(string id)=>rules.Count(r=>r.Windows.Length==0||r.Windows.Contains(id));
+                result+=$" Scope counts (not hits): Game {Count("main")}, Room {Count("room")}, Inventory {Count("backpack")}.";
+            }
+            host.Echo($"[Prism] {(automatic?"auto-apply":op)} OK ({rules.Count} rules) · {result}");
+    }
+    // The plugin contract has no style API. Resolve the running client's
+    // public highlight engine only when explicitly asked to change rules.
+    string Install(List<Paint> rules)
+    {
+        var ui=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Genie.App.Highlighting.UserHighlights")).FirstOrDefault(t=>t!=null);
+        var engine=ui?.GetProperty("Engine")?.GetValue(null)??throw new Exception("Connect first. Genie5 highlight engine unavailable.");
+        var notify=ui!.GetMethod("NotifyRulesChanged",Type.EmptyTypes)
+            ?? throw new NotSupportedException("Missing Genie repaint hook.");
+        return session.Change(engine,rules,()=>notify.Invoke(null,null));
+    }
+}

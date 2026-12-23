@@ -1,0 +1,5 @@
+[
+  {"Text":"pale yellow arrows","Window":"*","Colors":["#FFFF31"],"ArrowForms":true},
+  {"Text":"longsword","Window":"backpack","WholePhrase":true,"Colors":["#FF412B","#FFAE23","#FFF38C","#FFAE23","#FF412B"]},
+  {"Text":"war hammer","Window":"backpack","WholePhrase":true,"Colors":["#A45AFF","#E9B1FF","#FFF1FF","#E9B1FF","#A45AFF"]}
+]

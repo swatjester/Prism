@@ -1,0 +1,52 @@
+using System.Text.RegularExpressions;
+using static Palette;
+const string line="In the hip pouch you see a whistle, a bronze longsword, a steel-tipped spear and a iron greatsword.";
+string[] brief=["a bronze longsword","a steel-tipped spear","a iron greatsword"];
+string[] full=["a bronze longsword with a leather grip","a steel-tipped wooden spear with a red tassel","a iron greatsword with a plain guard"];
+var items=full.Select((f,i)=>new Item(f,"main",["#123456","#ffffee","#123456"],Background:"#FFFFFF",Brief:brief[i])).ToArray();
+List<Paint> gen(Item[] a)=>Generate(System.Text.Json.JsonSerializer.Serialize(new{Version=8,Quality=16,ApplyLimit=1024,Rules=a}));
+var rules=gen(items);
+void verify(string text,params string[] expected){
+ var painted=new int[text.Length];
+ foreach(var p in rules)foreach(Match m in Regex.Matches(text,p.Pattern,RegexOptions.IgnoreCase))
+ foreach(Group g in m.Groups.Cast<Group>().Skip(1))for(int i=g.Index;i<g.Index+g.Length;i++)painted[i]++;
+ var want=new int[text.Length];
+ foreach(var token in expected)Array.Fill(want,1,text.IndexOf(token),token.Length);
+ if(!painted.SequenceEqual(want))throw new Exception(text);
+}
+verify(line,brief);
+verify("You rummage through a blue hip pouch with a buckle and see an small brass whistle, "+full[0]+", "+full[1]+" and "+full[2]+".",full);
+foreach(var b in brief){verify("You see "+b+".",b);verify("You see "+b+" with another design.");}
+void reject(Item[] input){try{gen(input);}catch(FormatException){return;}throw new Exception("accepted unsafe alias");}
+reject([items[0] with{Text="a hip pouch stitched with thread",Brief="a hip pouch"}]);
+reject([items[0] with{Text="an small brass whistle",Brief="a whistle"}]);
+reject([items[0],items[0] with{Text=brief[0]+" with different details",Brief=null}]);
+Console.WriteLine("11 brief checks passed");
+foreach(var (longText,b) in new[]{("an small brass whistle","a whistle"),("a bronze compass","a compass"),("a blue hip pouch with a buckle","a hip pouch")}){
+ var single=items[0] with{Text=longText,Brief=b};
+ reject([single]);
+ var chosen=single with{AllowShort=true};
+ rules=gen([chosen]);
+ verify("In the bag you see "+b+", a dagger and a key.",b);
+ verify("You see "+b+" with brass fittings.");
+ verify("You see "+longText+".",longText);
+ reject([chosen,chosen with{Text=longText+" with other markings",Brief=null}]);
+ reject([chosen with {Brief="a kettle"}]);
+}
+Console.WriteLine("18 manual override checks passed");
+Generate(System.Text.Json.JsonSerializer.Serialize(items),out var fallback);
+if(fallback!=2048)throw new Exception("legacy default");
+foreach(int v in new[]{7,8}){
+ foreach(int cap in new[]{1024,2048,4096}){
+ Generate(System.Text.Json.JsonSerializer.Serialize(new{Version=v,Quality=32,ApplyLimit=cap,Rules=items}),out var chosenLimit);
+ if(chosenLimit!=cap)throw new Exception("saved limit");
+ }
+}
+Console.WriteLine("default and existing limits passed");
+
+foreach(var text in new[]{"pale yellow arrows","royal blue arrows","red arrow"}){
+ var rule=gen([new Item(text,"*",["#123456"],ArrowForms:true)]).Single();
+ var stem=text[..text.LastIndexOf(' ')];
+ if(!Regex.IsMatch(stem+" arrow",rule.Pattern)||!Regex.IsMatch(stem.Replace(' ','-')+" arrows",rule.Pattern))throw new Exception("arrow variants");
+}
+Console.WriteLine("Generic and legacy arrow checks passed");

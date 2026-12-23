@@ -1,0 +1,82 @@
+name: Verify and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag matching the tested plugin (vX.Y.Z)
+        required: true
+        type: string
+      tested_sha256:
+        description: SHA-256 of the live-tested Prism.dll
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: GenieClient/Genie5
+          ref: 256ef0c973094228cdcdf59939005452bb077d92
+          path: .genie
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.100
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compile and run synthetic checks
+        run: bash build/verify.sh
+      - name: Verify candidate
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+          HASH: ${{ inputs.tested_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$HASH" =~ ^[0-9a-fA-F]{64}$ ]]
+          grep -Fq "public string Version => \"${TAG#v}\";" source/Prism.cs
+          grep -Fq "AssemblyFileVersion(\"${TAG#v}.0\")" CompilerInputs.cs
+          test -s "releases/$TAG.md"
+          sha256sum Prism.dll > Prism.dll.sha256
+          test "$(cut -d' ' -f1 Prism.dll.sha256)" = "${HASH,,}"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: verified
+          path: |
+            Prism.dll
+            Prism.dll.sha256
+            releases/*.md
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    concurrency: prism-publication
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          HASH: ${{ inputs.tested_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum Prism.dll | cut -d' ' -f1)" = "${HASH,,}"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length')" = 0
+          gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest

@@ -1,0 +1,29 @@
+string on="""{"AutoApply":true}""";
+foreach(string? input in new[]{null,"","[]","{}","{\"AutoApply\":false}","{\"AutoApply\":\"true\"}",on}){
+ var start=new Startup();
+ if(start.Take(()=>input)!=(input==on?on:null))throw new Exception("preference");
+ if(start.Take(()=>throw new Exception("reread"))!=null)throw new Exception("repeat");
+}
+var canceled=new Startup();canceled.Cancel();
+if(canceled.Take(()=>on)!=null)throw new Exception("cancellation");
+var broken=new Startup();
+try{broken.Take(()=>"{");throw new Exception("invalid");}catch(System.Text.Json.JsonException){}
+if(broken.Take(()=>on)!=null)throw new Exception("retry");
+Console.WriteLine("Startup gating, single attempt, cancellation and malformed file checks passed");
+var dir=Directory.CreateTempSubdirectory("prism-auto-");
+try{
+    var path=Path.Combine(dir.FullName,"config.json");
+    const string original="""{"Version":8,"Rules":[{"Text":"café"}],"Gradients":[],"Extra":{"a":42}}""";
+    File.WriteAllText(path,original);
+    var backup=Startup.Set(path,true);
+    if(backup==null||File.ReadAllText(backup)!=original||Startup.Set(path,true)!=null)throw new Exception("backup");
+    if(new Startup().Take(()=>File.ReadAllText(path))==null)throw new Exception("reload");
+    Startup.Set(path,false);
+    if(!System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path)),System.Text.Json.Nodes.JsonNode.Parse(original.Replace("{\"Version\"","{\"AutoApply\":false,\"Version\""))))throw new Exception("preservation");
+    File.WriteAllText(path,"[]");Startup.Set(path,true);
+    if(!Startup.Enabled(File.ReadAllText(path)))throw new Exception("legacy");
+    File.WriteAllText(path,"{");
+    try{Startup.Set(path,true);throw new Exception("bad input");}catch(System.Text.Json.JsonException){}
+    if(File.ReadAllText(path)!="{")throw new Exception("corruption");
+    Console.WriteLine("Native preference save, backup, reload, preservation and invalid input passed");
+}finally{dir.Delete(true);}

@@ -1,0 +1,16 @@
+-target:library
+-platform:anycpu
+-nostdlib+
+-deterministic+
+-optimize+
+-nullable:enable
+-langversion:14.0
+-out:Prism.dll
+-resource:source/Editor.html,Editor.html
+CompilerInputs.cs
+source/Baseline.cs
+source/Palette.cs
+source/Startup.cs
+source/Brief.cs
+source/Prism.cs
+source/Transaction.cs
