@@ -17,7 +17,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 #restore:disabled{cursor:default;opacity:.55}
 @media(max-width:560px){header .row{display:grid;grid-template-columns:auto auto;width:100%}#exportButton{width:100%}}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.4 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.5 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -539,7 +539,12 @@ async function save(mode){
   initialAuto=JSON.parse(data).AutoApply;showAuto();
   target=h;baseline=data;$('restore').disabled=false;
   $('destination').textContent='Save reuses the chosen GeniePrism.json until you close this tab. Export JSON → Save As chooses another location.';
-  msg('Saved. Verify with /prism auto. Genie reads only %USERPROFILE%\\GeniePrism.json. Run /prism check before applying.');
+  let id='';
+  try{
+   const digest=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
+   id=' Config '+Array.from(new Uint8Array(digest,0,6),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase()+'.';
+  }catch{}
+  msg('Saved.'+id+' Compare with /prism check before applying. Genie reads only %USERPROFILE%\\GeniePrism.json.');
  }catch(e){msg(e.name==='AbortError'?'Save canceled. Draft retained.':e.name+' — '+e.message+' '+tip)}
  finally{busy=false}
 }

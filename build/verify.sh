@@ -19,3 +19,11 @@ for test in BriefChecks StartupChecks; do
   "$DOTNET_ROOT/dotnet" out/check.dll
 done
 for test in tests/*.cjs; do node "$test"; done
+core="$(dirname "$api")/Genie.Core"
+"${csc[@]}" -nostdlib+ -nullable:enable -out:out/check.dll "${refs[@]}" CompilerInputs.cs \
+  -reference:out/Genie.Plugins.Abstractions.dll -resource:source/Editor.html,Editor.html \
+  source/*.cs tests/RecoveryChecks.cs.txt \
+  "$core"/{Classes/ClassEngine,Highlights/HighlightRule,Highlights/HighlightEngine,Diagnostics/RegexSafety,Persistence/RuleScope}.cs
+test_home=$(mktemp -d)
+trap 'rm -rf -- "$test_home"' EXIT
+HOME="$test_home" PRISM_TEST_HOME="$test_home" "$DOTNET_ROOT/dotnet" out/check.dll

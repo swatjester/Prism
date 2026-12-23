@@ -1,0 +1,159 @@
+using Genie.Core.Highlights;
+using static Palette;
+using System.Text.Json;
+const string tag="PrismEquip01";
+void Check(bool ok,string label){
+ if(!ok)throw new Exception(label);
+ Console.WriteLine("PASS "+label);
+}
+void Reject(Action call,string reason){
+ try{call();}catch(Exception e)when(e.GetBaseException().Message.Contains(reason)){return;}
+ throw new Exception("Expected refusal: "+reason);
+}
+string Config(int count,int quality=32){
+ var list=new List<Item>{new("daffodil yellow arrows","*",["#FFFF31"],ArrowForms:true),new("a cloak","backpack",["#EEEEEE"])};
+ for(int i=0;i<count;i++)list.Add(new($"a long silver sword with a carved handle number {i}","main,room,backpack",["#000000","#FFFFFF"]));
+ return JsonSerializer.Serialize(new{Version=8,Quality=quality,ApplyLimit=2048,Rules=list});
+}
+var legacy=Config(24);
+var json=Config(33);
+var prior=Generate(legacy);
+var next=Generate(json);
+Check(prior.Count==770&&next.Count==1058,"770 to 1058 fixture");
+var h=new HighlightEngine{Classes=new()};
+var core=new Fixture(h);
+var first=h.AddRule("first","red");
+using(var old=new Session(core))old.Change(h,prior,()=>{});
+var last=h.AddRule("last","green");
+last.IsEnabled=false;
+var before=h.RuleSnapshot;
+using var s=new Session(core);
+string Preview()=>s.Preview(h,json,next,()=>null).Split("/prism recover ")[1].Split(' ')[0];
+void Confirm(string code)=>s.Confirm(h,json,next,code,()=>{});
+Reject(()=>s.Check(next),"Unowned");
+Reject(()=>s.Change(h,next,()=>{}),"Unowned");
+s.Change(h,[],()=>{});
+Check(ReferenceEquals(before,h.RuleSnapshot)&&!s.CanUnload,"check, ordinary apply and clear leave legacy block alone");
+var token=Preview();
+Reject(()=>Confirm("wrong"),"expired");
+Reject(()=>Confirm(token),"expired");
+token=Preview();
+Reject(()=>s.Confirm(h,json+" ",next,token,()=>{}),"expired");
+token=Preview();
+before[5].IsEnabled=false;
+Reject(()=>Confirm(token),"expired");
+Reject(()=>Preview(),"Cannot verify");
+before[5].IsEnabled=true;
+core.Aliases.Rules.Add(new(tag));
+Reject(()=>Preview(),"shared");
+core.Aliases.Rules.Clear();
+token=Preview();
+Reject(()=>s.Confirm(h,json,next,token,()=>throw new Exception("rollback")),"rollback");
+Check(ReferenceEquals(before,h.RuleSnapshot)&&!h.Rules.Any(s.Mine),"failure restores exact snapshot and ownership");
+token=Preview();
+var manual=h.AddRule("mine","blue");
+Reject(()=>Confirm(token),"expired");
+Check(!s.CanUnload&&!h.Rules.Any(s.Mine),"changed snapshot blocks confirmation");
+Confirm(Preview());
+s.Check(next);
+s.Change(h,next,()=>{});
+Check(s.CanUnload&&h.Rules.Count(s.Mine)==1058&&h.Rules.Count==1061,"recovery and repeat apply");
+Check(h.Rules.Where(r=>!s.Mine(r)).SequenceEqual(new[]{first,last,manual})&&!last.IsEnabled,"foreign references, order and enabled state preserved");
+h.Rules[1].Speak="user edit";
+var modified=h.Rules[1];
+s.Change(h,[],()=>{});
+Check(h.Rules.SequenceEqual(new[]{first,modified,last,manual})&&h.Classes.Names.Contains(tag),"cleanup retains modified rule and inherited class");
+foreach(var mode in new[]{"exact","backup","quality","same tag","foreign conflict","scope","sound","windows","partial","reordered"}){
+ var engine=new HighlightEngine{Classes=new()};
+ var f=new Fixture(engine);
+ var small=Config(1,8);
+ var oldRules=Generate(small);
+ if(mode=="partial")oldRules.RemoveAt(4);
+ if(mode=="reordered")oldRules.Reverse();
+ using(var owner=new Session(f))owner.Change(engine,oldRules,()=>{});
+ using var fresh=new Session(f);
+ if(mode=="same tag")engine.AddRule("personal","red",className:tag);
+ if(mode=="foreign conflict")engine.AddRule(next[0].Pattern,"red");
+ if(mode=="scope")engine.Rules[2].Scope=Genie.Core.Persistence.RuleScope.Global;
+ if(mode=="sound")engine.Rules[2].SoundFile="test.wav";
+ if(mode=="windows")engine.Rules[2].SetWindows(["room"]);
+ var saved=mode=="exact"?small:mode=="backup"?Config(0):json;
+ var rules=Generate(saved);
+ var snap=engine.RuleSnapshot;
+ string Plan()=>fresh.Preview(engine,saved,rules,()=>mode=="backup"?small:null);
+ if(mode is "exact" or "backup" or "quality")Check(Plan().Contains("Preview only"),mode);
+ else Reject(()=>Plan(),mode=="foreign conflict"?"Highlight conflict":"Cannot verify");
+ Check(ReferenceEquals(snap,engine.RuleSnapshot),mode+" read-only");
+}
+// Run the public command path only under the temporary home created by verify.sh.
+string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+if(home!=Environment.GetEnvironmentVariable("PRISM_TEST_HOME")||home.Length<10)throw new Exception("Expected isolated home");
+var file=Path.Combine(home,"GeniePrism.json");
+var editor=Path.Combine(home,"Editor.html");
+File.WriteAllText(editor,Prism.Render("<example/>",legacy));
+Check(Session.EditorSnapshot(editor)==legacy,"previous editor data recovered without evaluating HTML");
+var testHost=new Fixture(new HighlightEngine{Classes=new()});
+var active=testHost.Highlights;
+Genie.App.Highlighting.UserHighlights.Engine=active;
+var user=active.AddRule("foreign","gold");
+using(var owner=new Session(testHost))owner.Change(active,prior,()=>{});
+var plugin=new Prism();
+plugin.Initialize(testHost);
+File.WriteAllText(file,json);
+plugin.OnInput("/prism check");
+Check(testHost.Logs.Last().Contains("Unowned"),"check reports live conflict");
+plugin.OnInput("/prism recover");
+var command=testHost.Logs.Last().Split("run ")[1].Split(" within")[0];
+plugin.OnInput(command);
+Check(testHost.Logs.Last().Contains("recover OK (1058 rules)")&&active.Rules.Count==1059,"confirm through plugin command");
+plugin.OnInput("/prism check");
+Check(testHost.Logs.Last().Contains("check OK")&&testHost.Logs.Any(m=>m.Contains(Digest(json)[..12])),"fingerprint and validation after recovery");
+plugin.Shutdown();
+Check(active.Rules.SequenceEqual(new[]{user})&&File.ReadAllText(file)==json,"shutdown cleans only owned objects, config unchanged");
+var reload=new Prism();
+reload.Initialize(testHost);
+reload.OnInput("/prism apply");
+Check(active.Rules.Count==1059&&testHost.Logs.Last().Contains("apply OK"),"reload without restart");
+reload.Shutdown();
+Check(active.Rules.SequenceEqual(new[]{user}),"second shutdown");
+sealed record Member(string ClassName,bool IsEnabled=false);
+sealed class Bucket{
+ public List<Member> Rules {get;}=new();
+ public List<Member> Triggers=>Rules;
+ public List<Member> Aliases=>Rules;
+ public List<string> Presets {get;}=new();
+}
+sealed partial class Fixture(HighlightEngine highlights): Genie.Plugins.IPluginHost {
+ public HighlightEngine Highlights=>highlights;
+ public Genie.Core.Classes.ClassEngine Classes=>Highlights.Classes!;
+ public Bucket Triggers{get;}=new();
+ public Bucket Aliases{get;}=new();
+ public Bucket Gags{get;}=new();
+ public Bucket Macros{get;}=new();
+ public Bucket Substitutes{get;}=new();
+ public Bucket Shunts{get;set;}=new();
+ public Bucket NameHighlights{get;}=new();
+ public Bucket Presets{get;}=new();
+}
+namespace Genie.Core.Diagnostics { public enum PipelineStage { Highlights } }
+
+sealed partial class Fixture {
+ public List<string> Logs {get;}=new();
+ public string HostVersion=>"5.1.0";
+ public int InterfaceVersion=>1;
+ public void Echo(string text)=>Logs.Add(text);
+ public void Log(string message)=>Logs.Add(message);
+ public void EchoToWindow(string window,string text)=>throw new NotSupportedException();
+ public void SetWindow(string window,string content)=>throw new NotSupportedException();
+ public void SendCommand(string command)=>throw new NotSupportedException();
+ public IReadOnlyDictionary<string,string> Variables=>throw new NotSupportedException();
+ public string? GetVariable(string name)=>throw new NotSupportedException();
+ public void SetVariable(string name,string value)=>throw new NotSupportedException();
+ public Genie.Plugins.IGameStateView State=>throw new NotSupportedException();
+}
+namespace Genie.App.Highlighting {
+ public static class UserHighlights {
+  public static HighlightEngine? Engine {get;set;}
+  public static void NotifyRulesChanged(){}
+ }
+}

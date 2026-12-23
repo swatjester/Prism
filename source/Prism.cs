@@ -5,7 +5,7 @@ public sealed class Prism : IGeniePlugin
 {
     public string Id => "prism";
     public string Name => "Prism";
-    public string Version => "0.9.4";
+    public string Version => "0.9.5";
     public string Author => "Codex";
     public string Description => "Per-letter equipment highlights. Type /prism help.";
     public string MinHostVersion => "5.0.0";
@@ -15,7 +15,8 @@ public sealed class Prism : IGeniePlugin
     public void Initialize(IPluginHost h){host=h;session=new Session(h);ShowHelp();}
     void ShowHelp(){
         host.Echo($"[Prism {Version}] Equipment colors");
-        host.Echo("/prism check — Validate saved rules and count highlights.");
+        host.Echo("/prism check — Validate saved rules and check live conflicts.");
+        host.Echo("/prism recover — Preview legacy highlight recovery.");
         host.Echo("/prism apply — Apply saved colors to this session.");
         host.Echo("/prism edit — Edit colors and the auto-apply setting.");
         host.Echo("/prism auto [on|off] — Check or save auto-apply, even offline.");
@@ -24,7 +25,18 @@ public sealed class Prism : IGeniePlugin
     }
     readonly Startup startup=new();
     static string ConfigPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"GeniePrism.json");
-    public void Shutdown(){startup.Cancel();session?.Dispose();}
+    static string EditorPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GeniePrism","Editor.html");
+    public void Shutdown(){
+        startup.Cancel();
+        try{if(session?.CanUnload==true)Install([]);}
+        catch(Exception e){host.Echo("[Prism] Unload cleanup failed. Check /prism baseline after reload. "+e.GetBaseException().Message);}
+        finally{session?.Dispose();}
+    }
+    string ReadConfig(){
+        var json=File.ReadAllText(ConfigPath);
+        host.Echo($"[Prism] Config {Digest(json)[..12]} · modified {File.GetLastWriteTimeUtc(ConfigPath):yyyy-MM-dd HH:mm:ss} UTC · {ConfigPath}");
+        return json;
+    }
     public string OnGameText(string text,string stream)=>text;
     public void OnXml(string xml){}
     public void OnCommandSent(string command){}
@@ -63,7 +75,7 @@ public sealed class Prism : IGeniePlugin
                     var backup=Startup.Set(path,op=="auto on");
                     if(backup!=null)host.Echo("[Prism] Backup: "+backup);
                 }
-                var enabled=Startup.Enabled(File.ReadAllText(path));
+                var enabled=Startup.Enabled(ReadConfig());
                 host.Echo($"[Prism] Saved auto-apply {(enabled?"ON":"OFF")} · {path}");
                 host.Echo(startup.Pending?"[Prism] Startup check pending at first prompt.":
                     "[Prism] Startup check finished or canceled. Setting takes effect next load.");
@@ -88,11 +100,29 @@ public sealed class Prism : IGeniePlugin
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page){UseShellExecute=true});
                 return null;
             }
+            if(op=="recover"||op.StartsWith("recover ",StringComparison.Ordinal)){
+                string json=ReadConfig();
+                var paints=Generate(json,out int limit);
+                if(paints.Count>limit)throw new InvalidOperationException("Saved configuration exceeds apply limit. Nothing changed.");
+                var (h,repaint)=Engine();
+                if(op=="recover"){
+                    string? Prior(){
+                        string backup=path+".recovery";
+                        return File.Exists(backup)?File.ReadAllText(backup):Session.EditorSnapshot(EditorPath);
+                    }
+                    host.Echo("[Prism] "+session.Preview(h,json,paints,Prior));
+                }else{
+                    startup.Cancel();
+                    var result=session.Confirm(h,json,paints,op[8..].Trim(),repaint);
+                    host.Echo($"[Prism] recover OK ({paints.Count} rules) · {result}");
+                }
+                return null;
+            }
             if(op is not ("apply" or "clear" or "check")){
                 ShowHelp();return null;
             }
             if(op is "clear" or "apply")startup.Cancel();
-            ChangeRules(op,op=="clear"?"":File.ReadAllText(path),false);
+            ChangeRules(op,op=="clear"?"":ReadConfig(),false);
         }catch(Exception e){host.Echo("[Prism] "+e.GetBaseException().Message);}
         return null;
     }
@@ -104,6 +134,7 @@ public sealed class Prism : IGeniePlugin
                 return;
             }
             if(rules.Count>256)host.Echo("[Prism] Large set. Watch for slow scrolling. Use /prism clear if needed.");
+            if(op=="check")session.Check(rules);
             var result=op=="check"?"Validated only.":Install(rules);
             if(op!="clear"){
                 int Count(string id)=>rules.Count(r=>r.Windows.Length==0||r.Windows.Contains(id));
@@ -113,12 +144,16 @@ public sealed class Prism : IGeniePlugin
     }
     // The plugin contract has no style API. Resolve the running client's
     // public highlight engine only when explicitly asked to change rules.
-    string Install(List<Paint> rules)
+    static (object,Action) Engine()
     {
         var ui=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Genie.App.Highlighting.UserHighlights")).FirstOrDefault(t=>t!=null);
         var engine=ui?.GetProperty("Engine")?.GetValue(null)??throw new Exception("Connect first. Genie5 highlight engine unavailable.");
         var notify=ui!.GetMethod("NotifyRulesChanged",Type.EmptyTypes)
             ?? throw new NotSupportedException("Missing Genie repaint hook.");
-        return session.Change(engine,rules,()=>notify.Invoke(null,null));
+        return (engine,()=>notify.Invoke(null,null));
+    }
+    string Install(List<Paint> rules){
+        var (engine,repaint)=Engine();
+        return session.Change(engine,rules,repaint);
     }
 }

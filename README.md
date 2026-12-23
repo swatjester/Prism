@@ -4,6 +4,8 @@ Color your equipment in **Genie 5** for DragonRealms. Pick an item from Inventor
 
 [Latest stable release](https://github.com/swatjester/Prism/releases/latest) · [Editor guide](#using-the-editor) · [Commands](#commands) · [Troubleshooting](#troubleshooting)
 
+Upgrading with a highlight conflict? [Recover the previous session](#recover-after-an-update) before reopening the editor.
+
 ## Install and update
 
 Choose either method in Genie 5.
@@ -95,6 +97,8 @@ Editing or deleting a template leaves existing item colors intact. Select the up
 | **Save** | Choose a file the first time, then write to it again while this tab stays open. |
 | **Revert to Last Save** | Confirm to discard draft changes and return to the last successful Save or Save As, or the configuration loaded at startup. |
 
+After **Save** or **Save As**, compare the 12-character Config ID in the editor with the one printed by `/prism check`. Matching IDs mean Genie read the same configuration text. A different ID can indicate another copy or a later edit. Check the path and UTC modification time shown by Genie. The browser cannot confirm the parent folder. Use `/prism apply` to update the live highlights.
+
 If the browser blocks your user folder, choose **Export JSON → Download JSON**. Move the download to `%USERPROFILE%` with Explorer and check that the filename is `GeniePrism.json`. Your browser may have added a number.
 
 In v0.9.3, **Save As…** and **Download JSON** are separate buttons, and **Revert to Last Save** is called **Reset to saved**.
@@ -109,13 +113,27 @@ In v0.9.3, **Save As…** and **Download JSON** are separate buttons, and **Reve
 | Command | Purpose |
 | --- | --- |
 | `/prism edit` | Open the local editor with your saved configuration and available catalog. |
-| `/prism check` | Validate saved rules and show highlight counts without applying them. |
+| `/prism check` | Validate saved rules and check live pattern conflicts without applying them. |
 | `/prism apply` | Replace this session’s Prism highlights with the saved rules. |
 | `/prism auto` | Show the saved startup preference, configuration path and startup status. |
 | `/prism auto on` or `/prism auto off` | Change the preference and back up the previous configuration when it changes. |
 | `/prism clear` | Remove session highlights and cancel a pending startup attempt. |
+| `/prism recover` | Preview replacement of verified legacy rules. The displayed confirmation command applies the saved configuration. |
 | `/prism baseline` | Inspect highlight counts, presets and class states. |
 | `/prism help` | Show the command guide. |
+
+## Recover after an update
+
+Older versions could leave highlights behind when Genie reloaded the DLL. An arrow conflict can be the first sign. Starting with 0.9.5, Prism attempts to remove its own unchanged rules on unload. Automatic apply never takes ownership of unknown rules.
+
+1. Before opening `/prism edit`, run `/prism baseline`. Look for zero session rules and existing highlights in `PrismEquip01`. Back up your current `GeniePrism.json` locally.
+2. Run `/prism recover`. This previews the old and new counts and the number of other highlights to preserve. Different old and new counts are fine if you saved edits.
+3. Only if every listed `PrismEquip01` highlight is yours from Prism, enter the exact confirmation command shown within five minutes. If anyone used that class manually or the counts are unexpected, stop. An identical manually created rule is indistinguishable from a legacy rule.
+4. Look for `recover OK`, then run `/prism baseline` and `/prism check`. The session count should match the saved count. Recovery already applies the new set. It keeps the inherited class, so a false cleanup claim is expected.
+
+Recovery requires one contiguous block in the active character class. It checks patterns, colors, backgrounds, windows, scope, enabled state, matching options and sound/speech settings. It accepts an exact configuration or complete item groups in order at one quality level, including a gradient. For changed or removed items, it can compare against the configuration embedded in the last local editor page. Opening the editor regenerates that page.
+
+If verification fails and you have the previous configuration, place a copy at `%USERPROFILE%\GeniePrism.json.recovery` and retry the preview. This optional file takes priority over the editor snapshot. Remove the extra copy after recovery. Keep your current JSON in place. If the match is still uncertain, leave the rules alone. A failed replacement rolls back the runtime snapshot when the host context stays stable. After a successful recovery, clear removes the new rules and does not recreate the old set.
 
 ## Troubleshooting
 

@@ -3,15 +3,15 @@ internal static partial class Palette
 {
     // Invoke only on the owning thread. Genie5 publishes a volatile array for
     // renderer reads, separate from its mutable list. No per-rule live updates.
-    static void Replace(object engine,List<Paint> paints,Action repaint,Session session)
+    static void Replace(object engine,List<Paint> paints,Action repaint,Session session,Session.Review? review)
     {
         var t=engine.GetType();
         var element=t.GetMethod("AddRule")?.ReturnType ?? throw Unsupported();
         typeof(Palette).GetMethod(nameof(Commit),BindingFlags.NonPublic|BindingFlags.Static)!
-            .MakeGenericMethod(element).Invoke(null,[engine,paints,repaint,session]);
+            .MakeGenericMethod(element).Invoke(null,[engine,paints,repaint,session,review]);
     }
     static Exception Unsupported()=>new NotSupportedException("Unsupported Genie5 highlight layout. No changes made.");
-    static void Commit<T>(object engine,List<Paint> paints,Action repaint,Session session) where T:class
+    static void Commit<T>(object engine,List<Paint> paints,Action repaint,Session session,Session.Review? review) where T:class
     {
         const BindingFlags privateInstance=BindingFlags.NonPublic|BindingFlags.Instance;
         var t=engine.GetType();
@@ -31,13 +31,13 @@ internal static partial class Palette
         var regex=Enum.Parse(args[3].ParameterType,"Regex");
         var stage=Activator.CreateInstance(t) ?? throw Unsupported();
         safety.SetValue(stage,safe);
-        string Read(T r,string k)=>(string)typeof(T).GetProperty(k)!.GetValue(r)!;
-        bool Own(T r)=>session.Mine(r);
+        session.Validate(before,paints,review);
+        bool Own(T r)=>session.Mine(r)||review?.Candidates.ContainsKey(r)==true;
+        var removing=before.Where(Own).ToArray();
         var retained=before.Where(r=>!Own(r)).ToList();
-        var foreign=retained.Select(r=>Read(r,"Pattern")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var incoming=new List<T>();
         foreach(var p in paints){
-            if(foreign.Contains(p.Pattern))throw new InvalidOperationException("Highlight conflict: "+p.Pattern);
             var rule=(T)add.Invoke(stage,[p.Pattern,p.Color,p.Background,regex,false,true,Tag,"","",p.Windows])!;
             if(regexField.GetValue(rule)==null)throw new FormatException("Genie rejected "+p.Pattern);
             incoming.Add(rule);
@@ -53,7 +53,8 @@ internal static partial class Palette
         var remove=ct?.GetMethod("Remove",[typeof(string)]);
         if(create && remove==null)throw Unsupported();
         void Verify(){
-            if(!session.Current()||!ReferenceEquals(snapshot.GetValue(engine),before) ||
+            session.Validate(before,paints,review);
+            if(removing.Any(r=>!Own(r))||!session.Current()||!ReferenceEquals(snapshot.GetValue(engine),before) ||
                !live.SequenceEqual(before,ReferenceEqualityComparer.Instance) ||
                !ReferenceEquals(t.GetProperty("Classes")!.GetValue(engine),classes) ||
                safe!=(bool)safety.GetValue(engine)!)
@@ -70,7 +71,7 @@ internal static partial class Palette
             live.AddRange(after);
             field.SetValue(engine,after);
             repaint();
-            if(!session.Current()||!ReferenceEquals(field.GetValue(engine),after))
+            if(removing.Any(r=>!Own(r))||!session.Current()||!ReferenceEquals(field.GetValue(engine),after))
                 throw new InvalidOperationException("Context changed during repaint. Check baseline.");
             session.Published(next);
         }catch(Exception failure){

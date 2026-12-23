@@ -24,7 +24,7 @@ internal static partial class Palette
         return map;
     }
 
-    internal sealed class Session : IDisposable
+    internal sealed partial class Session : IDisposable
     {
         readonly object core;
         object? classes,engine;
@@ -67,7 +67,7 @@ internal static partial class Palette
             changed?.RemoveEventHandler(classes,(Action)OnChanged);
             changed=null;
         }
-        public void Dispose(){StopWatching();owned.Clear();engine=classes=null;}
+        public void Dispose(){pending=null;StopWatching();owned.Clear();engine=classes=null;}
         internal void Create(){
             var c=classes!;
             if(Has(c)||References(core).Values.Any(a=>a.Any(n=>Same(n,Tag))))
@@ -102,7 +102,8 @@ internal static partial class Palette
             }catch(Exception ex){return "Cleanup incomplete. Verify class state. "+ex.GetBaseException().Message;}
             finally{StopWatching();}
         }
-        internal string Change(object h,List<Paint> paints,Action repaint){
+        internal string Change(object h,List<Paint> paints,Action repaint,Review? review=null){
+            pending=null;
             if(busy)throw new InvalidOperationException("Prism change already in progress.");
             busy=true;
             try{
@@ -121,7 +122,7 @@ internal static partial class Palette
                     throw new InvalidOperationException("Existing Prism class inactive. Left unchanged.");
                 bool newClass=paints.Count>0&&!Has(c);
                 if(newClass)StopWatching();
-                try{Replace(h,paints,repaint,this);}
+                try{Replace(h,paints,repaint,this,review);}
                 catch(Exception e){
                     var note=newClass?Cleanup():"";
                     throw new InvalidOperationException(e.GetBaseException().Message+" "+note);

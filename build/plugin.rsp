@@ -14,3 +14,4 @@ source/Startup.cs
 source/Brief.cs
 source/Prism.cs
 source/Transaction.cs
+source/Recovery.cs

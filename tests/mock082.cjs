@@ -25,6 +25,8 @@ eval(script.replace('__OLD__',Buffer.from('INVALID EMPTY FILE').toString('base64
  assert(Number($("limit").value)===2048);loadSaved(JSON.stringify({Version:8,Quality:32,ApplyLimit:1024,Rules:rules,Gradients:[]}));assert(Number($("limit").value)===1024);$("defaultLimit").onclick();assert(Number($("limit").value)===2048&&Number($("quality").value)===32);
  await save('save');await save('save');
  assert(writes===2&&picks===1);
+ const id=require("node:crypto").createHash("sha256").update(disk).digest("hex").slice(0,12).toUpperCase();
+ assert($("message").textContent.includes(id));
  loadSaved(disk);assert(!locked&&rules.length===3);
  assert(Number($("limit").value)===2048);loadSaved(JSON.stringify({Version:8,Quality:32,ApplyLimit:1024,Rules:rules,Gradients:[]}));assert(Number($("limit").value)===1024);$("defaultLimit").onclick();assert(Number($("limit").value)===2048&&Number($("quality").value)===32);
  disk='external';await save('save');assert(writes===2&&disk==='external');
