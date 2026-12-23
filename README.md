@@ -1,54 +1,105 @@
 # Prism
 
-Give your DragonRealms equipment its own colors in [Genie 5](https://github.com/GenieClient/Genie5). Pick an item from Inventory View or enter its description, choose a solid color or gradient, and preview it in Game, Room and Inventory.
+Color your equipment in **Genie 5** for DragonRealms. Pick an item from Inventory View or type its description, give it a solid color or a per-letter gradient, and choose where it appears.
+
+[Latest stable release](https://github.com/swatjester/Prism/releases/latest) · [Editor guide](#using-the-editor) · [Commands](#commands) · [Troubleshooting](#troubleshooting)
 
 ## Install and update
 
-Choose either method once a stable release is available.
+Choose either method in Genie 5.
 
-**Genie menu** — Open **Help → Check for Updates… → Plugins → Add Source…** and paste `https://github.com/swatjester/Prism`. Select Prism to install or update it.
+**From the menu**
 
-**Genie command line** — Run these commands one at a time.
+1. Open **Help → Check for Updates… → Plugins → Add Source…**.
+2. Paste `https://github.com/swatjester/Prism` and select Prism to install or update it.
+
+**From the Genie command line**
+
+Run these lines separately.
 
 ```text
 #plugin add swatjester/Prism
 #plugin update Prism
 ```
 
-Once you add the source, check the Help menu for future updates. Keep only one copy of Prism installed. If you previously installed a review build manually, back up your settings and clear its highlights before switching.
+Once the source is registered, Genie checks for updates at startup. Look for updates on the Help menu or run `#plugin update Prism` again. If you previously installed a review build, keep only one copy of `Prism.dll` in Plugins. Back up your settings and run `/prism clear` before replacing a loaded copy.
 
-## First highlight
+## Your first highlight
 
-1. Enter `/prism edit`. Select an item or choose **New rule** and type a phrase such as `a silver longsword`.
-2. Choose a gradient and the windows where it should appear. Include **Game** for inventory commands printed in the main window.
-3. Click **Add rule** and **Save**. Choose `GeniePrism.json` in your Windows user folder. If the browser blocks that folder, use **Download JSON** and move the file there using Explorer.
-4. Run `/prism check`, then `/prism apply`. Look for the item in fresh output.
+1. Enter `/prism edit`. The editor opens locally in your browser.
+2. Select an item in **Catalog lookup**, or click **New rule** and enter its description under **Match text**. You can start without scanning your inventory.
+3. Pick a gradient and choose the windows. Include **Game** for inventory commands that print in the main window.
+4. Click **Add rule**, then **Save**. On Windows, save the file as `%USERPROFILE%\GeniePrism.json`. To open that folder in Explorer, enter `%USERPROFILE%` in the address bar.
+5. In Genie, run `/prism check`. If validation succeeds, run `/prism apply` and look for fresh text containing the item.
 
-To apply automatically, enable **Auto-apply** under Startup and save. Prism checks this setting once at the first game prompt after loading. Use manual apply after switching profiles.
+To load your saved colors automatically, close the editor and enter `/prism auto on`. Confirm the saved setting with `/prism auto`. You can change it while disconnected. Auto-apply is off by default.
+
+## Using the editor
+
+![Prism editor with an example inventory, three rules and a fiery silver longsword preview](docs/editor.png)
+
+### Find and edit items
+
+**Catalog lookup** reads your Inventory View scan. If the list is empty, use **Load XML** to select `InventoryView.xml` from your Genie data folder. Search by description or container. Filter by character, Weapons, Armor, Ammo, Containers or Color suggestions. Categories are estimated from item names and nesting. Try **All items** if an item is missing.
+
+Duplicate rows can represent different characters or containers. The character filter only narrows the list. Rules match text across characters. Colored entries reflect your draft. **Suggested** means a palette is available for that item.
+
+Click an existing rule in **Draft** to edit it. Use **Update rule** after a change, then **Save** and `/prism apply`. **Remove rule** follows the same save and apply process. **Reset to saved** discards unsaved draft changes.
+
+### Choose where colors appear
+
+| Window | What to expect |
+| --- | --- |
+| Game | Main output, including container lists and rummage results |
+| Room | Matching text in the Room window |
+| Inventory | The standard Inventory pane, which may omit held items |
+| All highlight-enabled windows | Matching text anywhere Genie supports string highlights |
+
+You can combine Game, Room and Inventory. Paste a sentence into **Example line** to preview each window. The Inventory View tree and hand strip use their own styling.
+
+### Match short descriptions
+
+Suppose rummaging shows **a silver longsword with an amber pommel**, but looking in the bag shows **a silver longsword**. Select the long rule, enter `a silver longsword` under **Exact brief entry**, and click **Update rule**. For a generic entry like `a whistle`, use **Allow a shorter name for this item only**. Identical short entries will share a color.
+
+For several items, paste the brief and rummage outputs from the same container into **Brief item names**. Keep the lists in the same order, click **Review pairs**, and confirm each match. Prism pairs existing full-description rules. It skips ambiguous matches.
+
+### Make a gradient
+
+![Gradient template dialog with a three-stop blue and white gradient named Moonlight](docs/template.png)
+
+Expand **Gradient templates**. Click a colored name to copy its palette into the selected rule. Choose **New template** or **Edit** to name a gradient, change its color stops or add a background. Try a light background for black text. Click **Save template**, then **Save** in the main editor.
+
+Editing or deleting a template leaves existing item colors intact. Select the updated template again to change an existing rule. **Restore missing presets** brings back deleted built-ins.
+
+### Save and tune performance
+
+- **Save** reuses the chosen file while the tab stays open. **Save As** asks for a destination. **Import JSON** loads a saved draft. If your browser blocks the user folder, use **Download JSON** and move the file into place with Explorer. Check for a numbered filename such as `GeniePrism (1).json`.
+- A gradient can generate several Genie highlights. **Performance**, **Balanced** and **High** cap each matched phrase at 8, 16 and 32 shades. **Ultra** interpolates per letter. Reduce quality if scrolling slows.
+- The default apply limit is 2,048 generated highlights. You can save larger drafts and adjust quality before applying. Scope counts from `/prism check` count rules, not visible hits.
+
+## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `/prism edit` | Open the local editor with saved rules and any available catalog. |
-| `/prism auto` | Read the saved auto-apply preference and path. Add `on` or `off` to change it offline. |
-| `/prism check` | Validate the saved configuration and count generated highlights. |
+| `/prism edit` | Open the local editor with your saved configuration and available catalog. |
+| `/prism check` | Validate saved rules and show highlight counts without applying them. |
 | `/prism apply` | Replace this session’s Prism highlights with the saved rules. |
-| `/prism clear` | Remove session highlights and cancel pending auto-apply. |
+| `/prism auto` | Show the saved startup preference, configuration path and startup status. |
+| `/prism auto on` or `/prism auto off` | Change the preference and back up the previous configuration when it changes. |
+| `/prism clear` | Remove session highlights and cancel a pending startup attempt. |
 | `/prism baseline` | Inspect highlight counts, presets and class states. |
 | `/prism help` | Show the command guide. |
 
-## Getting the look right
+## Troubleshooting
 
-- **Brief names.** Paste brief and rummage lists from the same container in the same order. Review each pair. For a single item, enter an exact brief name including its article. Identical brief descriptions share the same color.
-- **Gradients.** Click a template to copy its colors. Edit or create a template to change the color stops and background. Existing rules keep their copies. Try a light background for black lettering.
-- **Catalog.** The editor previews saved and committed draft rules. Category filters estimate item types from names and nesting. A scan can include duplicate items. The Inventory View tree and hand strip keep their native styling.
-- **Performance.** One item can generate many highlights. Lower gradient quality if scrolling slows. The default apply limit is 2,048. Saving a larger draft is allowed.
+**Colors missing?** Check the saved path with `/prism auto`, verify the window scope and compare the exact displayed text. Earlier highlights, disabled classes or a line break can change what appears. Look at newly received text after applying.
 
-## Privacy and recovery
+**Auto-apply did not run?** Prism tries once at the first game prompt after the plugin loads. Manual apply or clear cancels that attempt. After switching profiles, use `/prism apply`. Reopen the editor after changing the preference in Genie so an older tab cannot overwrite it.
 
-Keep `%USERPROFILE%\GeniePrism.json` and `%LOCALAPPDATA%\GeniePrism\Editor.html` private. The generated page can contain your character inventory and settings. Rules are shared across characters using the same Windows configuration.
+**Need to roll back?** Run `/prism clear` before unloading and compare `/prism baseline` with your original counts. Back up the DLL and configuration before upgrades. Avoid saving native highlight settings while Prism is applied. Clear cannot undo changes already saved by Genie.
 
-Prism uses Genie’s internal highlight engine. Client updates may affect compatibility. Back up your configuration before upgrades. Run `/prism clear` before unloading or updating, then compare `/prism baseline` with your original counts. Avoid saving native highlight settings while Prism is applied. Clear cannot reverse settings already saved by Genie.
+## Privacy and support
 
-For bug reports, include the Genie and Prism versions, the window, and a short invented example that reproduces the issue.
+The generated `%LOCALAPPDATA%\GeniePrism\Editor.html` can contain your inventory and saved settings. Keep that file, your XML, JSON and backups private. For [bug reports](https://github.com/swatjester/Prism/issues), include the Genie and Prism versions, the window and a fictional example.
 
-[Build and release instructions](BUILD.md)
+Prism relies on Genie’s internal highlight engine. Client changes can affect compatibility. [Build instructions](BUILD.md) · [License](LICENSE)
