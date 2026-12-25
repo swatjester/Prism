@@ -16,8 +16,10 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 #exportOptions button:is(:hover,:focus-visible){background:#363051;color:#e5d9ff}
 #restore:disabled{cursor:default;opacity:.55}
 @media(max-width:560px){header .row{display:grid;grid-template-columns:auto auto;width:100%}#exportButton{width:100%}}
+#suggestions:not(:empty){margin:10px 0;color:#bbc6dc;font-size:13px}
+#suggestions button{font-weight:600;padding:5px 9px}#family{width:auto;max-width:100%}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.5 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.6 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -27,7 +29,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <label>Brief list<input id=shortList style="width:100%" placeholder="In the container you see…"></label>
 <label>Rummage list<input id=longList style="width:100%" placeholder="You rummage through the container and see…"></label>
 <button id=pair>Review pairs</button><hr><details open><summary>Gradient templates · <span id=templateCount></span></summary>
-<div class=row><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
+<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
 <div id=extras></div></details>
 <dialog id=templateDialog aria-label="Edit gradient template">
 <h2>Gradient template</h2><input id=templateName placeholder="Template name" aria-label="Template name" maxlength=48>
@@ -46,7 +48,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <div class=row><label>Gradient quality <select id=quality><option value=8>Performance · 8</option><option value=16 selected>Balanced · 16</option><option value=32>High · 32</option><option value=0>Ultra · per letter</option></select></label>
 <label>Apply limit <input id=limit type=number min=1 max=4096 step=1 value=2048 required></label><button id=defaultLimit>Use default (2,048)</button></div>
 <p id=count style="float:none;font-weight:bold"></p><p id=budget role=status></p><div id=rules></div><button id=newRule>New rule</button>
-<hr><h2>Color sample · selected rule</h2><div id=preview></div>
+<hr><h2>Color sample · selected rule</h2><div id=preview></div><div class=row id=suggestions></div>
 <label>Example line <input id=line placeholder="Blank uses match text"></label>
 <h2>Preview <button type=button class=caution aria-label="Preview limitations" aria-describedby="warning">!<span role=tooltip id=warning>Earlier colors, disabled classes, line breaks and stale rows can change results.</span></button></h2><div id=surfaces></div>
 <label>Exact brief entry, including article<input id=brief maxlength=150 style="width:100%" placeholder="a short description"></label>
@@ -80,6 +82,71 @@ Object.assign(pal,{
  'Black ink':['#000000','#444957','#000000']
 });
 
+const materials={
+ Metals:{
+  "Audrualm":["#7691AE", "#94AEC7", "#B7D7EB", "#A8C1D2", "#829EB9"],
+  "Blackened Steel":["#7A808B", "#989EA6", "#AEB6BF", "#818991", "#777D85"],
+  "Blued Steel":["#638ACB", "#819BE0", "#B6CFF2", "#718CC4", "#597EDA"],
+  "Cambrinth":["#919196", "#BB7767", "#D9684E", "#929197", "#C3BCB6", "#B06758", "#87888C"],
+  "Damite":["#101012", "#373539", "#202023", "#434144", "#09090B"],
+  "Darkstone":["#171214", "#423332", "#110E0E", "#322A28", "#141112"],
+  "Diacan":["#0A0715", "#123446", "#292040", "#023937", "#060710"],
+  "Glaes":["#5187DA", "#426ECB", "#72BAFF", "#D1F4FF", "#599CF6", "#426ECB"],
+  "Haralun":["#10141A", "#202835", "#080B0E", "#242932", "#10141A"],
+  "Icesteel":["#70D6FA", "#DDFDFF", "#A6E6FF", "#FFFFFF", "#8EDCFF"],
+  "Ilmenite":["#DFECFA", "#81BDEF", "#EAF7FF", "#EAF7FF", "#77ACE9", "#E2F0FF"],
+  "Indurium":["#F53D60", "#FF1654", "#FF7292", "#FF3655", "#EB305C"],
+  "Ka'hurst":["#05110D", "#083927", "#036943", "#013D29", "#07120D"],
+  "Kertig":["#808894", "#B2BECC", "#F8FAFF", "#919EAF", "#D2DBE6", "#808894"],
+  "Lumium":["#A6A7A5", "#C3C4BF", "#D6D6D1", "#B7BAB8", "#A6A7A5"],
+  "Moonsilver":["#8294EE", "#BEC9FF", "#FAFCFF", "#F1CEFF", "#B5ABF9"],
+  "Niniam":["#6988AD", "#81A6C7", "#6F8EAE", "#A8BBD0", "#668CAE"],
+  "Orichalcum":["#E56E51", "#FFAC66", "#FFF0A9", "#FFBB56", "#DB694B"],
+  "Silversteel":["#A0B1BF", "#F7FBFF", "#C9DBEC", "#FFFFFF", "#9FB7C7"],
+  "Songsteel":["#78CECE", "#D0FBF7", "#FFE2A1", "#C2BEFF", "#91D4E7"],
+  "Telothian":["#AE96D0", "#D8C8F2", "#F7F3FF", "#CEC2EA", "#B8A3D5"],
+  "Tyrium":["#A06AFF", "#834FF0", "#CF87FF", "#B25AFF", "#925BFF"],
+  "Vardite":["#C57645", "#D88950", "#EBA264", "#D48A4C", "#C77949"],
+ },
+ Woods:{
+  "Bloodwood":["#C88B6E", "#EAB58B", "#D99A83", "#EA5351", "#D69477", "#E4B18E"],
+  "Ebonwood":["#23160E", "#513427", "#271F1B", "#492C1B", "#150E0A"],
+  "Gloomwood":["#9F77B3", "#B18DC3", "#966FA8", "#CDABDA", "#9478AC"],
+  "Ironwood":["#838886", "#ABA59C", "#8E9390", "#CCD0C8", "#979D99"],
+  "Mistwood":["#62A284", "#85B89A", "#D3E5DE", "#6FA988", "#A4CFBA", "#64A085"],
+  "Osage":["#C58A43", "#F6BD59", "#FFDC89", "#D5973D", "#F0B458"],
+  "Silverwillow":["#98B49B", "#E2E7C7", "#F8F8E9", "#B5CDC0", "#A1B99F"],
+  "Spiritwood":["#D6D5C5", "#FFFFFB", "#EBEAE0", "#FFFFFF", "#CBC9C2"],
+ },
+ Gems:{
+  "Fire Opal":["#FF6446", "#FFAC36", "#FFDA6A", "#77E89A", "#FFB238", "#FF6045"],
+  "Grazhite":["#909399", "#B0B3B8", "#858993", "#CBCED2", "#FAFAFA"],
+  "Katambite":["#211709", "#47340A", "#705000", "#47340A", "#17110A"],
+  "Lightning Amethyst":["#9860FF", "#B47BFF", "#B47BFF", "#FFE77B", "#B47BFF", "#AB71FF", "#945BFF"],
+  "Penhetite":["#120E0A", "#462C1E", "#170E0C", "#533727", "#090708"],
+  "Shadow Emerald":["#30E59E", "#14B77A", "#25896F", "#15B778", "#30E59E"],
+  "Star Sapphire":["#537CF8", "#558EF9", "#8CBFFF", "#FFFFFF", "#8CBFFF", "#558EF9", "#537CF8"],
+  "Sunstone":["#EE8751", "#FFC574", "#FFF0AF", "#E48F5F", "#FFDC8E", "#FF9D64"],
+  "Xibarite":["#536EE0", "#739DFF", "#D5E8FF", "#FAFFFF"],
+  "Xibaryl":["#88BFEF", "#DFEAF6", "#FFFFFF", "#91C9F2", "#A3D1F2", "#F7FBFF", "#85BBEA"],
+  "Yavasite":["#B96649", "#D74E3B", "#FF3633", "#FF7B51", "#FF3030"],
+ },
+ Fabrics:{
+  "Dreamweave":["#9257DE", "#B57FF2", "#E6BCFA", "#AB6AE6", "#9557E0"],
+  "Elven Wool":["#BFAD92", "#ECD8B6", "#FFF2DA", "#E0C9AD", "#CAB39B"],
+  "Faeweave":["#83EACB", "#BCF7FD", "#F8CDFF", "#FFE7A5", "#A5F1D6"],
+  "Firesilk":["#EA4052", "#FF763B", "#FFCE6B", "#FF5937", "#F58840", "#F0384C"],
+  "Spidersilk":["#A39ABD", "#DCD9FC", "#F6F8FF", "#B7AFD7", "#E1E4FD"],
+  "Steelsilk":["#9DA8B7", "#F7FCFF", "#C7D1DA", "#F6FAFF", "#A6B1BD"],
+  "Watersilk":["#4199B7", "#5EDBC8", "#D6FAFC", "#77D1EF", "#54B6CC", "#71DAD7"],
+ },
+};
+const backgrounds={"Damite": "#C3BFB9", "Haralun": "#A1AAB6", "Darkstone": "#C5AB91", "Penhetite": "#D3BCA3", "Ka'hurst": "#B6F3CD", "Diacan": "#B5CBD9", "Ebonwood": "#D3BFA6", "Katambite": "#FFDB74", "Black ink": "#F4F1E8", "Cookies & Cream": "#79746F"};
+const materialNames=new Map([['silver','Metals'],['gold','Metals'],['ruby','Gems'],['emerald','Gems'],['amethyst','Gems'],['pearl','Gems']]);
+for(const [family,entries] of Object.entries(materials)){
+ Object.assign(pal,entries);
+ for(const name of Object.keys(entries))materialNames.set(name.toLowerCase(),family);
+}
 let custom=[];
 const bg=()=>$('useBg').checked?$('backing').value:'';
 function setBg(value){
@@ -89,18 +156,22 @@ function setBg(value){
 }
 let hiddenDefaults=[],editing=null,swatches=[];
 function templates(){
- return [...Object.keys(pal).filter(k=>!hiddenDefaults.includes(k)).map(k=>({Name:k,Colors:pal[k],Background:k==='Black ink'?'#F4F1E8':k==='Cookies & Cream'?'#79746F':'',Sharp:k==='Cookies & Cream',id:k})),...custom.map(p=>({...p,id:'user:'+p.Name}))];
+ return [...Object.keys(pal).filter(k=>!hiddenDefaults.includes(k)).map(k=>({Name:k,Colors:pal[k],Background:backgrounds[k]||'',Sharp:k==='Cookies & Cream',id:k})),...custom.map(p=>({...p,id:'user:'+p.Name}))];
 }
+$('family').onchange=palettes;
 function palettes(){
  const chosen=$('preset').value;
  $('preset').replaceChildren(new Option('Custom'));
  $('extras').replaceChildren();
  const all=templates();
- $('templateCount').textContent=all.length;
+ const family=$('family').value;
+ const visible=p=>!family||(family==='Custom'?p.id.startsWith('user:'):materialNames.get(key(p.Name))===family);
+ $('templateCount').textContent=all.filter(visible).length;
  $('restoreTemplates').disabled=!hiddenDefaults.length;
  for(const p of all){
   const title=p.id.startsWith('user:')&&all.some(x=>x.id===p.Name)?p.Name+' (custom)':p.Name;
   $('preset').add(new Option(title,p.id));
+  if(!visible(p))continue;
   const row=document.createElement('div'),b=document.createElement('button'),e=document.createElement('button');
   row.className='template';
   paint(b,title,p.Colors,p.Background,p.Sharp);b.title='Apply to selected rule';
@@ -110,6 +181,7 @@ function palettes(){
  }
  $('preset').value=all.some(p=>p.id===chosen)?chosen:'Custom';
  if(rows.length)list(false);
+ showSuggestions($('phrase').value);
 }
 function templatePreview(){
  paint($('templatePreview'),$('templateName').value||'New gradient',swatches,$('templateBg').checked?$('templateColor').value:'',$('templateSharp').checked);
@@ -198,7 +270,39 @@ function category(text,nested=false){
  return '';
 }
 const hints={Fire:/\b(fiery|flaming|orange|ember)\b/i,Bloom:/\b(purple|violet|amethyst|lavender)\b/i,Ice:/\b(blue|azure|sapphire|icy|cyan)\b/i,Emerald:/\b(green|emerald|jade)\b/i,Ruby:/\b(red|crimson|scarlet|ruby)\b/i,Silver:/\b(white|silver|silvery|platinum)\b/i,Gold:/\b(gold|golden|amber)\b/i,Shadow:/\b(black|shadowy|ebony|onyx)\b/i,Daffodil:/\byellow\b/i};
-const suggest=text=>Object.keys(hints).find(k=>hints[k].test(text));
+// The first material mentioned wins. Keep other names as selectable alternatives.
+const matchMaterials=Object.entries(materials).flatMap(([family,group])=>Object.keys(group).map(name=>{
+ const pattern=name.replaceAll(' ','[ -]+').replaceAll("'", "['’‘ʼ]");
+ return [name,new RegExp('\\b'+pattern+(family==='Gems'?'s?':'')+'\\b','i')];
+}));
+function materialHits(text){
+ return matchMaterials.map(([name,re])=>[name,text.search(re)]).filter(([,i])=>i>=0)
+  .sort((a,b)=>a[1]-b[1]||b[0].length-a[0].length).map(([name])=>name);
+}
+const genericHint=text=>Object.keys(hints).find(k=>hints[k].test(text));
+const suggest=text=>materialHits(text)[0]||genericHint(text);
+function namedTemplates(presets){
+ // Custom templates follow defaults and win name collisions after an upgrade.
+ return new Map(presets.map(p=>[key(p.Name),p]));
+}
+function suggestions(text,available,candidates=materialHits(text)){
+ const hits=candidates.map(name=>available.get(key(name))).filter(Boolean);
+ if(hits.length)return hits;
+ const hint=genericHint(text);
+ return hint&&available.has(key(hint))?[available.get(key(hint))]:[];
+}
+function showSuggestions(text){
+ const bar=$('suggestions');bar.replaceChildren();
+ const choices=suggestions(text,namedTemplates(templates()));
+ if(!choices.length)return;
+ bar.append('Suggested');
+ for(const p of choices){
+  const button=document.createElement('button');
+  paint(button,p.Name,p.Colors,p.Background,p.Sharp);
+  button.onclick=()=>{$('preset').value=p.id;$('preset').onchange()};
+  bar.append(button);
+ }
+}
 const seg=new Intl.Segmenter('en',{granularity:'grapheme'}),chars=s=>Array.from(seg.segment(s),x=>x.segment);
 const windowsById={main:'Game',room:'Room',backpack:'Inventory'};
 const scopeName=w=>w==='*'?'All highlight-enabled windows':w.split(',').map(id=>windowsById[id]).join(' + ');
@@ -221,8 +325,8 @@ function parse(xml){
  for(let n of c.querySelectorAll('ItemData > tap')){
  let text=n.textContent.trim();if(!text)continue;
  let path=[source];for(let a=n.parentElement.parentElement.closest('ItemData');a;a=a.parentElement.closest('ItemData'))path.splice(1,a.querySelector(':scope > tap')?.textContent);
- let type=category(text,!!n.parentElement.querySelector('ItemData')),key=suggest(text);
- rows.push({text,name,path:path.join(' › '),type,key});
+ let type=category(text,!!n.parentElement.querySelector('ItemData')),candidates=materialHits(text);
+ rows.push({text,name,path:path.join(' › '),type,candidates});
  }}
  $('who').replaceChildren(new Option('All characters',''),...[...new Set(rows.map(r=>r.name))].map(n=>new Option(n,n)));
  $('status').textContent=rows.length+' catalog entries • read only';list();
@@ -257,17 +361,18 @@ function list(reset=true){
  });
 
  let f=$('filter').value,q=$('search').value.toLowerCase(),w=$('who').value;
- const available=new Map(presets.map(p=>[p.Name,p]));
- let found=rows.filter(r=>(!w||r.name===w)&&((r.text+' '+r.path).toLowerCase().includes(q))&&(f==='all'||(f==='suggest'?available.has(r.key):r.type===f)));
+ const available=namedTemplates(presets);
+ const pick=r=>suggestions(r.text,available,r.candidates)[0];
+ let found=rows.filter(r=>(!w||r.name===w)&&((r.text+' '+r.path).toLowerCase().includes(q))&&(f==='all'||(f==='suggest'?pick(r):r.type===f)));
  $('matches').textContent=found.length+' found';$('items').replaceChildren();
  for(let r of found.slice(0,200)){
  let b=document.createElement('button'),s=document.createElement('span');const hits=renderCatalogRow(b,r.text,compiled);
  s.className='meta';
- s.textContent=[r.name,r.path,hits.length?hits.map(i=>names[i]).join(' · '):available.has(r.key)?'Suggested · '+r.key:''].filter(Boolean).join(' · ');
+ s.textContent=[r.name,r.path,hits.length?hits.map(i=>names[i]).join(' · '):pick(r)?'Suggested · '+pick(r).Name:''].filter(Boolean).join(' · ');
  b.append(s);
  b.onclick=()=>{
   if(hits.length)return edit(hits[0],rules[hits[0]],r.text);
-  const p=available.get(r.key);edit(-1,{Text:r.text,Colors:p?.Colors||['#FFFFFF'],...(p?.Sharp?{Sharp:true}:{}),...(p?.Background?{Background:p.Background}:{}),Window:'backpack'},r.text);
+  const p=pick(r);edit(-1,{Text:r.text,Colors:p?.Colors||['#FFFFFF'],...(p?.Sharp?{Sharp:true}:{}),...(p?.Background?{Background:p.Background}:{}),Window:'backpack'},r.text);
  };$('items').append(b);
  }if(found.length>200)$('items').append('Showing first 200. Narrow the search.');
  $('items').scrollTop=scroll;
@@ -380,6 +485,7 @@ function catalogLabel(r){
 }
 const arrowText=s=>/^[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)* arrows?$/iu.test(s);
 function preview(){
+ showSuggestions($('phrase').value);
  $('arrowOption').hidden=!$('forms').checked&&!arrowText($('phrase').value);
  const r={Text:$('phrase').value,Colors:colors,Window:$('scope').value,ArrowForms:$('forms').checked,WholePhrase:$('whole').checked};
  const line=$('line').value||r.Text,re=matcher(r);

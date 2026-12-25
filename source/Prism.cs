@@ -5,7 +5,7 @@ public sealed class Prism : IGeniePlugin
 {
     public string Id => "prism";
     public string Name => "Prism";
-    public string Version => "0.9.5";
+    public string Version => "0.9.6";
     public string Author => "Codex";
     public string Description => "Per-letter equipment highlights. Type /prism help.";
     public string MinHostVersion => "5.0.0";

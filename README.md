@@ -46,13 +46,23 @@ To load your saved colors automatically, close the editor and enter `/prism auto
 
 ## Using the editor
 
-![Prism editor with an example inventory, three rules and a fiery silver longsword preview](docs/editor.png)
+![Prism 0.9.6 editor showing the Metals category and three suggested materials for a spear](docs/editor.png)
 
 ### Find and edit items
 
 **Catalog lookup** reads your Inventory View scan. If the list is empty, use **Load XML** to select `InventoryView.xml` from your Genie data folder. Search by description or container. Filter by character, Weapons, Armor, Ammo, Containers or Color suggestions. Categories are estimated from item names and nesting. Try **All items** if an item is missing.
 
 Duplicate rows can represent different characters or containers. The character filter only narrows the list. Rules match text across characters. Colored entries reflect your draft. **Suggested** means a palette is available for that item.
+
+### Material suggestions
+
+Select a new catalog item to preview the first recognized material in its description. For example, a **tyrium-tipped gloomwood spear inlaid with stalwart black penhetite** opens in Tyrium. Click Gloomwood or Penhetite under **Color sample** to try either alternative.
+
+![The three suggested materials for a tyrium-tipped gloomwood spear](docs/suggestions.png)
+
+Typing **Match text** also shows suggestions. Click one to try it. Material names take priority over generic color words, so a black watersilk bag with a cambrinth medallion offers Watersilk and Cambrinth. Prism recognizes hyphenated names, straight and curly apostrophes in Ka’hurst, and plural gems such as shadow emeralds.
+
+Suggestions never create rules by themselves. **Add rule** or **Update rule** commits a choice to your draft. Opening an existing rule keeps its colors. If you already have a custom template with the same name as a new preset, suggestions prefer your version.
 
 Click an existing rule in **Draft** to edit it. Use **Update rule** after a change, then **Save** and `/prism apply`. **Remove rule** follows the same save and apply process.
 
@@ -81,7 +91,18 @@ Expand **Gradient templates**. Click a colored name to copy its palette into the
 
 Check **Sharp transitions** to switch directly between color stops. Leave it off for smooth blends. You can also change this setting on a single item. **Cookies & Cream** uses sharp transitions and a gray background to keep the black and white letters readable. **Cocoa & Cream** blends warm browns into ivory on your usual background.
 
-Prism includes 24 templates. The nine additions in 0.9.4 are Viper Venom, Glacier, Sunlit Snow, Chalk & Linen, Cookies & Cream, Cocoa & Cream, Kingfisher, Blood Orange and Verdigris.
+Prism includes **73 built-in templates**. Choose **All templates**, a material category, or **Custom** to narrow the list. The category filter leaves your inventory and selected rule unchanged.
+
+[Preview all 49 new gradients on sample items](docs/materials.png)
+
+| Category | New templates |
+| --- | --- |
+| Metals | Audrualm, Blackened Steel, Blued Steel, Cambrinth, Damite, Darkstone, Diacan, Glaes, Haralun, Icesteel, Ilmenite, Indurium, Ka'hurst, Kertig, Lumium, Moonsilver, Niniam, Orichalcum, Silversteel, Songsteel, Telothian, Tyrium, Vardite |
+| Woods | Bloodwood, Ebonwood, Gloomwood, Ironwood, Mistwood, Osage, Silverwillow, Spiritwood |
+| Gems | Fire Opal, Grazhite, Katambite, Lightning Amethyst, Penhetite, Shadow Emerald, Star Sapphire, Sunstone, Xibarite, Xibaryl, Yavasite |
+| Fabrics | Dreamweave, Elven Wool, Faeweave, Firesilk, Spidersilk, Steelsilk, Watersilk |
+
+Metals also includes Gold and Silver. Gems also includes Amethyst, Emerald, Pearl and Ruby. Xibaryl is a banded stone grouped with Gems for browsing. Xibarite has its own blue-to-white gradient. The palettes are artistic interpretations, especially Songsteel, Silverwillow and dyed fabrics. Colors stay fixed as game conditions change.
 
 Editing or deleting a template leaves existing item colors intact. Select the updated template again to change an existing rule. **Restore missing presets** brings back deleted built-ins.
 
