@@ -15,3 +15,5 @@ source/Brief.cs
 source/Prism.cs
 source/Transaction.cs
 source/Recovery.cs
+source/Combat.cs
+source/CombatSession.cs

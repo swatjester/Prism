@@ -116,6 +116,37 @@ reload.OnInput("/prism apply");
 Check(active.Rules.Count==1059&&testHost.Logs.Last().Contains("apply OK"),"reload without restart");
 reload.Shutdown();
 Check(active.Rules.SequenceEqual(new[]{user}),"second shutdown");
+{
+ var f=new Fixture(new HighlightEngine{Classes=new()});
+ using var session=new Session(f);
+ var engine=f.Highlights;
+ var subs=f.Substitutes;
+ var other=subs.AddRule("nothing here","kept");
+ List<Paint> Damage(bool enabled,bool numbers)=>Generate(JsonSerializer.Serialize(new{Version=8,Quality=32,ApplyLimit=2048,Rules=enabled?Array.Empty<Item>():new[]{new Item("test sword","main",["#FFFFFF"])},Combat=new{Enabled=enabled,Numbers=numbers,Stops=new[]{"#BDD1DE","#62DFBC","#FFDE71","#FF974B","#FF5F50","#FF3046"}}}));
+ void Set(bool enabled,bool numbers)=>session.Change(engine,Damage(enabled,numbers),()=>{});
+ Set(true,true);
+ Set(true,true);
+ Check(subs.Rules.Count==25&&engine.Rules.Count==24,"repeat combat apply");
+ for(int i=0;i<24;i++){
+  string name=i==0?"harmless hit":Ranks[i],suffix=i==18?" (That'll leave a mark!)":"";
+  string prefix="You land "+("aeiou".Contains(name[0])?"an ":"a ");
+  string expected=name+$" ({i}/23)";
+  var line=subs.Apply(prefix+name+suffix);
+  var span=engine.Rules.SelectMany(r=>r.GetMatchPositions(line)).Single();
+  Check(line==prefix+expected+suffix&&subs.Apply(line)==line&&span.Start==prefix.Length&&span.Length==expected.Length,"rank "+i);
+ }
+ string numbered="lands an apocalyptic (23/23) strike";
+ Check(subs.Apply(numbered)==numbered&&engine.Rules.Single(r=>r.GetMatchPositions(numbered).Any())==engine.Rules.Last(),"existing number");
+ Check(subs.Apply("a light hit")== "a light hit","no context");
+ Reject(()=>session.Change(engine,Damage(true,false),()=>throw new Exception("failed repaint")),"failed repaint");
+ Check(subs.Apply("lands a light hit").Contains("(1/23)"),"rollback numbering");
+ Set(true,false);
+ Check(subs.Rules.Single()==other&&engine.Rules.Count==24,"colors only");
+ Set(false,false);
+ Check(engine.Rules.Count==1&&subs.Rules.Single()==other,"disable combat");
+ subs.Enabled=false;
+ Reject(()=>Set(true,true),"Master Toggles");
+}
 sealed record Member(string ClassName,bool IsEnabled=false);
 sealed class Bucket{
  public List<Member> Rules {get;}=new();
@@ -130,12 +161,12 @@ sealed partial class Fixture(HighlightEngine highlights): Genie.Plugins.IPluginH
  public Bucket Aliases{get;}=new();
  public Bucket Gags{get;}=new();
  public Bucket Macros{get;}=new();
- public Bucket Substitutes{get;}=new();
+ public Genie.Core.Substitutes.SubstituteEngine Substitutes{get;}=new(){Classes=highlights.Classes};
  public Bucket Shunts{get;set;}=new();
  public Bucket NameHighlights{get;}=new();
  public Bucket Presets{get;}=new();
 }
-namespace Genie.Core.Diagnostics { public enum PipelineStage { Highlights } }
+namespace Genie.Core.Diagnostics { public enum PipelineStage { Highlights, Substitutes } }
 
 sealed partial class Fixture {
  public List<string> Logs {get;}=new();

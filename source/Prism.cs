@@ -5,7 +5,7 @@ public sealed class Prism : IGeniePlugin
 {
     public string Id => "prism";
     public string Name => "Prism";
-    public string Version => "0.9.6";
+    public string Version => "0.9.7";
     public string Author => "Codex";
     public string Description => "Per-letter equipment highlights. Type /prism help.";
     public string MinHostVersion => "5.0.0";
@@ -135,6 +135,7 @@ public sealed class Prism : IGeniePlugin
             }
             if(rules.Count>256)host.Echo("[Prism] Large set. Watch for slow scrolling. Use /prism clear if needed.");
             if(op=="check")session.Check(rules);
+            if(rules.Any(p=>p.Rank>=0))host.Echo($"[Prism] Game combat severity 0–23 · {rules.Count(p=>p.Insert!=null)} number substitutes.");
             var result=op=="check"?"Validated only.":Install(rules);
             if(op!="clear"){
                 int Count(string id)=>rules.Count(r=>r.Windows.Length==0||r.Windows.Contains(id));

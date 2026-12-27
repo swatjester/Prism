@@ -129,6 +129,16 @@ In v0.9.3, **Save As…** and **Download JSON** are separate buttons, and **Reve
 - A gradient can generate several Genie highlights. **Performance**, **Balanced** and **High** cap each matched phrase at 8, 16 and 32 shades. **Ultra** calculates each letter individually. Sharp transitions use only the selected stops. Short names or lower quality settings may skip some stops. Reduce quality if scrolling slows.
 - The default apply limit is 2,048 generated highlights. You can save larger drafts and adjust quality before applying. Scope counts from `/prism check` count rules, not visible hits.
 
+### Combat damage
+
+In `/prism edit`, expand **Combat damage**. Turn on **Color damage in Game** to shade recognized hits from 0/23 to 23/23. Choose Tide → red or Silver → red and adjust any of the six color stops. **Show damage level** adds the matching number. Both options start off. No community settings package is required.
+
+Save, run `/prism check`, then `/prism apply`. Expect 24 additional Game highlights and, with numbers enabled, 24 substitutes. Genie’s **File → Master Toggles** controls Highlights and Substitutes. Leave numbering off if another rule already adds it.
+
+Numbers apply to new lines and may affect window logs, gags and link or preset formatting. Earlier highlights can mask colors and unusual combat wording may be missed. To keep equipment colors alone, turn off combat, save and reapply. Use `/prism clear` for an empty draft or before unloading.
+
+![Combat editor with colored damage levels](docs/combat.png)
+
 ## Commands
 
 | Command | Purpose |

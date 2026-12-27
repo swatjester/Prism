@@ -49,7 +49,7 @@ internal static partial class Palette
             int eligible=rules.Count(r=>(bool)Get(r,"IsEnabled")&&Active(c,Class(r)));
             var lines=new List<string>{
                 $"Runtime only | strings {rules.Length}, eligible {(master?eligible:0)}, master {master}, names {Items(Get(core,"NameHighlights"),"Rules").Length}, presets {Items(Get(core,"Presets"),"Presets").Length}",
-                $"Session rules {rules.Count(Mine)}, {Tag} present {Has(c)}, cleanup claim {claim&&ReferenceEquals(classes,c)&&ReferenceEquals(engine,h)}, classes {names.Length}"};
+                $"Session rules {rules.Count(Mine)}, {Tag} present {Has(c)}, session number rules {Items(Get(core,"Substitutes"),"Rules").Count(MyLabel)}, cleanup claim {claim&&ReferenceEquals(classes,c)&&ReferenceEquals(engine,h)}, classes {names.Length}"};
             foreach(var name in names.Order(StringComparer.OrdinalIgnoreCase)){
                 var counts=refs.Select(p=>(p.Key,N:p.Value.Count(x=>Same(x,name)))).Where(p=>p.N>0);
                 var summary=string.Join(", ",counts.Select(p=>$"{p.Key} {p.N}"));
@@ -67,7 +67,7 @@ internal static partial class Palette
             changed?.RemoveEventHandler(classes,(Action)OnChanged);
             changed=null;
         }
-        public void Dispose(){pending=null;StopWatching();owned.Clear();engine=classes=null;}
+        public void Dispose(){pending=null;labels.Clear();StopWatching();owned.Clear();engine=classes=null;}
         internal void Create(){
             var c=classes!;
             if(Has(c)||References(core).Values.Any(a=>a.Any(n=>Same(n,Tag))))
@@ -114,7 +114,7 @@ internal static partial class Palette
                     Dispose();engine=h;classes=c;
                 }
                 var live=Items(h,"RuleSnapshot");
-                if(paints.Count==0&&!live.Any(Mine)){
+                if(paints.Count==0&&labels.Count==0&&!live.Any(Mine)){
                     owned.Clear();
                     return "No session rules to clear. "+Cleanup();
                 }

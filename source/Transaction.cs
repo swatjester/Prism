@@ -46,6 +46,7 @@ internal static partial class Palette
         retained.InsertRange(at<0?retained.Count:at,incoming);
         var after=retained.ToArray();
         var next=Session.Prepare(incoming.Cast<object>());
+        var numbering=session.StageLabels(paints);
         var classes=(t.GetProperty("Classes")??throw Unsupported()).GetValue(engine);
         var ct=classes?.GetType();
         bool create=classes!=null && incoming.Count>0 &&
@@ -53,6 +54,7 @@ internal static partial class Palette
         var remove=ct?.GetMethod("Remove",[typeof(string)]);
         if(create && remove==null)throw Unsupported();
         void Verify(){
+            numbering.Verify();
             session.Validate(before,paints,review);
             if(removing.Any(r=>!Own(r))||!session.Current()||!ReferenceEquals(snapshot.GetValue(engine),before) ||
                !live.SequenceEqual(before,ReferenceEqualityComparer.Instance) ||
@@ -67,12 +69,14 @@ internal static partial class Palette
             if(create)session.Create();
             Verify();
             started=true;
+            numbering.Publish();
             live.Clear();
             live.AddRange(after);
             field.SetValue(engine,after);
             repaint();
             if(removing.Any(r=>!Own(r))||!session.Current()||!ReferenceEquals(field.GetValue(engine),after))
                 throw new InvalidOperationException("Context changed during repaint. Check baseline.");
+            numbering.Finish();
             session.Published(next);
         }catch(Exception failure){
             if(started){
@@ -84,6 +88,7 @@ internal static partial class Palette
                 field.SetValue(engine,before);
             }
 
+            numbering.Restore();
             if(started)try{repaint();}catch{ /* renderer may need refresh */ }
             throw new InvalidOperationException("Replacement cancelled. "+failure.GetBaseException().Message);
         }
