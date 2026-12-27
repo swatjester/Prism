@@ -21,7 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 473b1a9c370477218bffb4a739f9b53d9c614ec5
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -38,7 +37,7 @@ jobs:
       - name: Compile and run synthetic checks
         run: bash build/verify.sh
       - name: Verify candidate
-        if: github.event_name == 'push' && github.event.before == 'bebb1d83e384e1ad61d44262206e4e65fdc33266' && github.event.head_commit.message == 'Publish Prism v0.9.7 once from 473b1a9c370477218bffb4a739f9b53d9c614ec5'
+        if: github.event_name == 'push' && github.event.before == 'f4f4f831ed7bdb543f748dee4f05e753d3471e86' && github.event.head_commit.message == 'Publish Prism v0.9.7 once from 473b1a9c370477218bffb4a739f9b53d9c614ec5'
         env:
           TAG: v0.9.7
           HASH: a43032596a8f0605dd2c339d991f21975f5d48b30c0a9276cf7bbac5a2f45696
@@ -52,7 +51,7 @@ jobs:
           sha256sum Prism.dll > Prism.dll.sha256
           test "$(cut -d' ' -f1 Prism.dll.sha256)" = "${HASH,,}"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.event.before == 'bebb1d83e384e1ad61d44262206e4e65fdc33266' && github.event.head_commit.message == 'Publish Prism v0.9.7 once from 473b1a9c370477218bffb4a739f9b53d9c614ec5'
+        if: github.event_name == 'push' && github.event.before == 'f4f4f831ed7bdb543f748dee4f05e753d3471e86' && github.event.head_commit.message == 'Publish Prism v0.9.7 once from 473b1a9c370477218bffb4a739f9b53d9c614ec5'
         with:
           name: verified
           path: |
@@ -61,7 +60,7 @@ jobs:
             releases/*.md
           if-no-files-found: error
   publish:
-    if: github.event_name == 'push' && github.event.before == 'bebb1d83e384e1ad61d44262206e4e65fdc33266' && github.event.head_commit.message == 'Publish Prism v0.9.7 once from 473b1a9c370477218bffb4a739f9b53d9c614ec5' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
+    if: github.event_name == 'push' && github.event.before == 'f4f4f831ed7bdb543f748dee4f05e753d3471e86' && github.event.head_commit.message == 'Publish Prism v0.9.7 once from 473b1a9c370477218bffb4a739f9b53d9c614ec5' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
     needs: verify
     permissions:
       contents: write
@@ -80,5 +79,5 @@ jobs:
           set -euo pipefail
           test "$(sha256sum Prism.dll | cut -d' ' -f1)" = "${HASH,,}"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length')" = 0
-          gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target 473b1a9c370477218bffb4a739f9b53d9c614ec5 --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,tagName,assets | jq -e --arg digest "sha256:$HASH" '(.isDraft == false and .isPrerelease == false and .tagName == "v0.9.7" and any(.assets[]; .name == "Prism.dll" and .digest == $digest) and any(.assets[]; .name == "Prism.dll.sha256" and .size > 0))'
+          gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq -e --arg digest "sha256:$HASH" '(.draft == false and .prerelease == false and .tag_name == "v0.9.7" and any(.assets[]; .name == "Prism.dll" and .digest == $digest) and any(.assets[]; .name == "Prism.dll.sha256" and .size > 0))'
