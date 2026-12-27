@@ -111,7 +111,7 @@ internal static partial class Palette
                 if(patterns.Contains((string)Get(r,"Pattern")))throw new InvalidOperationException("Highlight conflict: "+Get(r,"Pattern")+". Existing highlight preserved.");
             }
         }
-        internal void Check(List<Paint> paints){Validate(Items(Get(core,"Highlights"),"RuleSnapshot"),paints,null);StageLabels(paints);}
+        internal void Check(List<Paint> paints){Validate(Items(Get(core,"Highlights"),"RuleSnapshot"),paints,null);StageDisplay(paints);}
         internal bool CanUnload=>!busy&&owned.Count>0&&Current();
     }
 }

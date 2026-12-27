@@ -19,7 +19,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 #suggestions:not(:empty){margin:10px 0;color:#bbc6dc;font-size:13px}
 #suggestions button{font-weight:600;padding:5px 9px}#family{width:auto;max-width:100%}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.7 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.8 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -46,13 +46,13 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <p id=autoState role=status></p>
 <details id=combatPanel style="padding:16px;background:#111620;border:1px solid #34394a;border-radius:12px">
 <summary style="font-weight:700;cursor:pointer">Combat damage</summary>
-<p><label><input type=checkbox id=combatEnabled> Color damage in Game</label></p>
+<p><label><input type=checkbox id=combatEnabled> Color damage in Game and Combat</label></p>
 <p><label><input type=checkbox id=combatNumbers> Show damage level (n/23)</label></p>
 <div class=row><button id=tide97>Tide → red</button><button id=mist97>Silver → red</button></div>
 <div id=knots97 style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0;text-align:center"></div>
 <h2>Preview</h2>
 <div id=sample97 style="background:#090d15;padding:14px;border-radius:8px;font:16px/1.7 monospace"></div>
-<p style="margin-bottom:0">Numbers use Genie Substitutes and can appear in logs. Leave them off if Genie already adds them.</p>
+<p style="margin-bottom:0">Applies to new hits in Game and Combat. Numbers are display only.</p>
 </details>
 
 <hr><h2>Draft</h2>

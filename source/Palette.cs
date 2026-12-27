@@ -5,7 +5,7 @@ internal static partial class Palette
 {
     const string Tag="PrismEquip01";
     public record Item(string Text,string Window,string[] Colors,bool ArrowForms=false,bool WholePhrase=false,string Background="",string? Brief=null,bool AllowShort=false,bool Sharp=false);
-    public record Paint(string Pattern,string Color,string[] Windows,string Background="",string? Insert=null,int Rank=-1);
+    public record Paint(string Pattern,string Color,string[] Windows,string Background="",bool Number=false,int Rank=-1);
     public static List<Paint> Generate(string json)=>Generate(json,out _);
     public static List<Paint> Generate(string json,out int limit)
     {

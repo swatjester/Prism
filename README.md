@@ -131,13 +131,17 @@ In v0.9.3, **Save As…** and **Download JSON** are separate buttons, and **Reve
 
 ### Combat damage
 
-In `/prism edit`, expand **Combat damage**. Turn on **Color damage in Game** to shade recognized hits from 0/23 to 23/23. Choose Tide → red or Silver → red and adjust any of the six color stops. **Show damage level** adds the matching number. Both options start off. No community settings package is required.
+Open **Combat damage** in `/prism edit`. Enable **Color damage in Game and Combat** and optionally **Show damage level**. Both start off. Choose Tide → red or Silver → red and adjust the six stops. Save to the active JSON. The 24 severity ranks run from 0/23 to 23/23. Each phrase and its number share a shade.
 
-Save, run `/prism check`, then `/prism apply`. Expect 24 additional Game highlights and, with numbers enabled, 24 substitutes. Genie’s **File → Master Toggles** controls Highlights and Substitutes. Leave numbering off if another rule already adds it.
+Prism 0.9.8 handles new hit descriptions in both Combat and Game, including Combat lines echoed into Game. Genie 5.1.0 routes these echoes around normal substitutions and gives Monster Bold priority over highlights. Prism now adjusts the displayed copy of a hit and preserves the surrounding bold text. The optional number uses the same shade as the damage phrase. This version creates no Genie substitutes and leaves incoming text for scripts and triggers unchanged.
 
-Numbers apply to new lines and may affect window logs, gags and link or preset formatting. Earlier highlights can mask colors and unusual combat wording may be missed. To keep equipment colors alone, turn off combat, save and reapply. Use `/prism clear` for an empty draft or before unloading.
+**Upgrade from 0.9.7** — While idle, run `/prism clear` before `#plugin update Prism` so the old version can remove its own substitutes. Existing saved combat and equipment choices carry forward. If unexpected PrismEquip01 substitutes remain, stop and inspect the baseline. Do not delete unfamiliar rules.
 
-![Combat editor with colored damage levels](docs/combat.png)
+**Verify** — Run `/prism check`, `/prism apply`, then `/prism baseline`. Look for **combat display ready** and compare Game and Combat counts before and after a new successful hit. Counts reset on apply and track displayed matches per window. A block or miss does not count. Visibility depends on your existing stream routing.
+
+**Limits** — This uses internal Genie UI collections. The synthetic suite uses simulated windows and checks all 24 ranks including powerful (10), overwhelming (19) and annihilating (21). Earlier colors can win, and clickable damage phrases are skipped. A line may briefly show its original color. Displayed text can appear in scrollback and copied text. Clear stops new changes, but existing lines can retain numbers or changed formatting.
+
+To keep equipment colors alone, uncheck combat, save and reapply. For an empty draft use `/prism clear`.
 
 ## Commands
 

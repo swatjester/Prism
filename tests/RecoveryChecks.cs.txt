@@ -124,28 +124,66 @@ Check(active.Rules.SequenceEqual(new[]{user}),"second shutdown");
  var other=subs.AddRule("nothing here","kept");
  List<Paint> Damage(bool enabled,bool numbers)=>Generate(JsonSerializer.Serialize(new{Version=8,Quality=32,ApplyLimit=2048,Rules=enabled?Array.Empty<Item>():new[]{new Item("test sword","main",["#FFFFFF"])},Combat=new{Enabled=enabled,Numbers=numbers,Stops=new[]{"#BDD1DE","#62DFBC","#FFDE71","#FF974B","#FF5F50","#FF3046"}}}));
  void Set(bool enabled,bool numbers)=>session.Change(engine,Damage(enabled,numbers),()=>{});
- Set(true,true);
- Set(true,true);
- Check(subs.Rules.Count==25&&engine.Rules.Count==24,"repeat combat apply");
+ var game=new Pane();var combat=new Pane();
+ var vm=new {Core=f,GameText=game,StreamTabs=new{Combat=combat}};
+ Avalonia.Application.Current=new {ApplicationLifetime=new{MainWindow=new{DataContext=vm}}};
+ void Pump()=>Avalonia.Threading.Dispatcher.UIThread.Flush();
+ subs.Enabled=false;
+ Set(true,true);Set(true,true);Pump();
+ Check(subs.Rules.Single()==other&&engine.Rules.Count==24&&session.Baseline().Any(l=>l.Contains("display ready")),"repeat combat apply");
+ string Show(string raw,Pane pane){
+  var row=new Row(raw,pane==game?"main":"Combat",[new Span98(0,raw.Length)]);
+  pane.Lines.Add(row);Pump();
+  Check(row.Text==raw&&row.BoldSpans![0].Length==raw.Length,"original retained");
+  return pane.Lines.Last().Text;
+ }
  for(int i=0;i<24;i++){
   string name=i==0?"harmless hit":Ranks[i],suffix=i==18?" (That'll leave a mark!)":"";
   string prefix="You land "+("aeiou".Contains(name[0])?"an ":"a ");
   string expected=name+$" ({i}/23)";
-  var line=subs.Apply(prefix+name+suffix);
-  var span=engine.Rules.SelectMany(r=>r.GetMatchPositions(line)).Single();
-  Check(line==prefix+expected+suffix&&subs.Apply(line)==line&&span.Start==prefix.Length&&span.Length==expected.Length,"rank "+i);
+  foreach(var pane in new[]{game,combat}){
+   var line=Show(prefix+name+suffix,pane);
+   var span=engine.Rules.Where(r=>r.AppliesToWindow(pane.Lines.Last().Window)).SelectMany(r=>r.GetMatchPositions(line)).Single();
+   Check(line==prefix+expected+suffix&&Show(line,pane)==line&&span.Start==prefix.Length&&span.Length==expected.Length,"rank "+i);
+  }
+ }
+ foreach(var (name,rank) in new[]{("a powerful strike",10),("an annihilating strike",21),("an overwhelming strike",19)}){
+  var start="12:00 A ship's rat. The "+(rank==10?"foot":"knuckle")+" lands ";
+  var text=start+name+" that hits the rat.";
+  foreach(var pane in new[]{game,combat}){
+   int ix=text.LastIndexOf("rat");
+   var row=new Row(text,pane==game?"main":"Combat",[new Span98(20,text.Length-20)],[new Span98(ix,3)],[new Span98(ix,3)]);
+   pane.Lines.Add(row);Pump();
+   var rendered=pane.Lines.Last();
+   Check(rendered.Text==text.Insert(start.Length+name.Length,$" ({rank}/23)")&&rendered.BoldSpans!.Count==2&&rendered.BoldSpans[1].Start==start.Length+name.Length+8&&rendered.Links![0].Start==ix+8&&rendered.PresetSpans![0].Start==ix+8,"ship rat "+rank+" "+row.Window);
+  }
  }
  string numbered="lands an apocalyptic (23/23) strike";
- Check(subs.Apply(numbered)==numbered&&engine.Rules.Single(r=>r.GetMatchPositions(numbered).Any())==engine.Rules.Last(),"existing number");
- Check(subs.Apply("a light hit")== "a light hit","no context");
+ Check(Show(numbered,game)==numbered,"existing number");
+ Check(Show("a light hit",combat)=="a light hit","no context");
  Reject(()=>session.Change(engine,Damage(true,false),()=>throw new Exception("failed repaint")),"failed repaint");
- Check(subs.Apply("lands a light hit").Contains("(1/23)"),"rollback numbering");
- Set(true,false);
- Check(subs.Rules.Single()==other&&engine.Rules.Count==24,"colors only");
- Set(false,false);
- Check(engine.Rules.Count==1&&subs.Rules.Single()==other,"disable combat");
- subs.Enabled=false;
- Reject(()=>Set(true,true),"Master Toggles");
+ Check(Show("lands a light hit",game).Contains("(1/23)"),"rollback numbering");
+ Set(true,false);Pump();
+ Check(Show("lands a light hit",combat)=="lands a light hit"&&combat.Lines.Last().BoldSpans!.Single().Length==8,"colors only");
+ var queued=new Row("lands a light hit","main",null);
+ game.Lines.Add(queued);
+ Set(false,false);Pump();
+ Check(engine.Rules.Count==1&&subs.Rules.Single()==other&&ReferenceEquals(game.Lines.Last(),queued),"disable and cancel pending");
+ Set(true,true);Pump();session.Dispose();
+ Check(Show("lands a light hit",game)=="lands a light hit","dispose detaches");
+}
+sealed record Span98(int Start,int Length);
+sealed record Row(string Text,string Window,IReadOnlyList<Span98>? BoldSpans,IReadOnlyList<Span98>? Links=null,IReadOnlyList<Span98>? PresetSpans=null,bool IsEcho=false);
+sealed class Pane{public System.Collections.ObjectModel.ObservableCollection<Row> Lines{get;}=new();}
+namespace Avalonia{public class Application{public static object? Current{get;set;}}}
+namespace Avalonia.Threading{
+ public struct DispatcherPriority{}
+ public class Dispatcher{
+  public static Dispatcher UIThread{get;}=new();
+  readonly Queue<Action> queue=new();
+  public void Post(Action callback,DispatcherPriority priority)=>queue.Enqueue(callback);
+  public void Flush(){while(queue.TryDequeue(out var task))task();}
+ }
 }
 sealed record Member(string ClassName,bool IsEnabled=false);
 sealed class Bucket{

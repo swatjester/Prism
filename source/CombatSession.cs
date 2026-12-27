@@ -1,77 +1,144 @@
 using System.Collections;
+using System.Collections.Specialized;
 using System.Reflection;
-using System.Text.Json;
+using System.Text.RegularExpressions;
+
 internal static partial class Palette
 {
-    internal sealed partial class Session {
-        Dictionary<object,string> labels=new(ReferenceEqualityComparer.Instance);
-        static string LabelStamp(object r)=>JsonSerializer.Serialize(new object[]{
-            Class(r),Get(r,"Pattern"),Get(r,"Replacement"),Get(r,"CaseSensitive"),
-            Get(r,"IsEnabled"),Get(r,"WholeWord"),Get(r,"Scope")});
-        bool MyLabel(object r)=>labels.TryGetValue(r,out var saved)&&LabelStamp(r)==saved;
-        internal sealed record Swap(Action Verify,Action Publish,Action Restore,Action Finish);
-        internal Swap StageLabels(List<Paint> paints){
-            var pendingLabels=paints.Where(p=>p.Insert!=null).ToArray();
-            if(labels.Count==0&&pendingLabels.Length==0)return new(()=>{},()=>{},()=>{},()=>{});
-            var subs=Get(core,"Substitutes");
-            var c=Get(core,"Classes");
-            bool safe=(bool)Get(subs,"SafetyEnabled");
-            if(pendingLabels.Length>0&&!(bool)Get(subs,"Enabled"))
-                throw new InvalidOperationException("Enable File > Master Toggles > Substitutes or turn off damage numbers.");
-            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-            var t=subs.GetType();
-            var snapshot=t.GetField("_snapshot",flags)??throw Unsupported();
-            var before=snapshot.GetValue(subs) as object[]??throw Unsupported();
-            var list=Get(subs,"Rules") as IList??throw Unsupported();
-            if(!ReferenceEquals(list,t.GetField("_rules",flags)?.GetValue(subs))||
-               snapshot.IsInitOnly||!snapshot.GetRequiredCustomModifiers().Contains(typeof(System.Runtime.CompilerServices.IsVolatile)))
-                throw Unsupported();
-            var element=snapshot.FieldType.GetElementType()??throw Unsupported();
-            var stage=Activator.CreateInstance(t)??throw Unsupported();
-            t.GetProperty("SafetyEnabled")!.SetValue(stage,safe);
-            var add=t.GetMethod("AddRule")??throw Unsupported();
-            var regex=element.GetField("_regex",flags)??throw Unsupported();
-            var next=new Dictionary<object,string>(ReferenceEqualityComparer.Instance);
-            var kept=before.Where(r=>!MyLabel(r)).ToList();
-            var foreign=kept.Select(r=>(string)Get(r,"Pattern")).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if(pendingLabels.Length>0&&kept.Any(r=>Same(Class(r),Tag)))
-                throw new InvalidOperationException("Unowned Prism class substitute. Check Genie Substitutes before enabling numbers.");
-            foreach(var p in pendingLabels){
-                if(foreign.Contains(p.Insert!))throw new InvalidOperationException("Existing damage substitute preserved. Turn off Prism numbers.");
-                var rule=add.Invoke(stage,[p.Insert,$" ({p.Rank}/23)",false,true,Tag,false])!;
-                if(regex.GetValue(rule)==null)throw new FormatException("Genie rejected combat numbering.");
-                next.Add(rule,LabelStamp(rule));kept.Add(rule);
+    internal sealed partial class Session
+    {
+        volatile Display? display;
+        void SwitchDisplay(Display? next){
+            var previous=Interlocked.Exchange(ref display,next);
+            previous?.Stop();
+            next?.Start();
+        }
+        internal Action StageDisplay(List<Paint> paints){
+            var choices=paints.Where(p=>p.Rank>=0).ToArray();
+            var next=choices.Length==0?null:new Display(this,choices);
+            return ()=>SwitchDisplay(next);
+        }
+
+        // The public text hook precedes scripts. Only observe UI additions, and
+        // defer Replace until ObservableCollection has finished notifying listeners.
+        sealed class Display
+        {
+            readonly Session owner;
+            readonly Action<Action> post;
+            readonly (Regex Rx,string Label)[] rules;
+            readonly List<INotifyCollectionChanged> sources=new();
+            readonly object gate=new();
+            object? vm;
+            int gameHits,combatHits;
+            volatile string state="pending";
+            public string Status=>$"{state} (Game {gameHits}, Combat {combatHits})";
+            static Type Loaded(string name)=>AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(name)).FirstOrDefault(t=>t!=null)
+                ??throw new NotSupportedException("Missing display API "+name);
+            public Display(Session session,Paint[] paints){
+                owner=session;
+                rules=paints.Select(p=>(new Regex(p.Pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50)),p.Number?$" ({p.Rank}/23)":"")).ToArray();
+                var type=Loaded("Avalonia.Threading.Dispatcher");
+                var ui=type.GetProperty("UIThread")!.GetValue(null)!;
+                var method=type.GetMethods().Single(m=>m.Name=="Post"&&m.GetParameters() is [var a,var b]&&a.ParameterType==typeof(Action)&&b.ParameterType.Name=="DispatcherPriority");
+                post=callback=>method.Invoke(ui,[callback,Activator.CreateInstance(method.GetParameters()[1].ParameterType)]);
+                Loaded("Avalonia.Application");
             }
-            var after=Array.CreateInstance(element,kept.Count);
-            for(int i=0;i<kept.Count;i++)after.SetValue(kept[i],i);
-            var removed=before.Where(MyLabel).ToArray();
-            void Verify(){
-                if(!ReferenceEquals(Get(core,"Substitutes"),subs)||!ReferenceEquals(Get(subs,"Classes"),c)||
-                   !ReferenceEquals(snapshot.GetValue(subs),before)||!list.Cast<object>().SequenceEqual(before,ReferenceEqualityComparer.Instance)
-                   ||removed.Any(r=>!MyLabel(r))||safe!=(bool)Get(subs,"SafetyEnabled")||
-                   pendingLabels.Length>0&&!(bool)Get(subs,"Enabled"))
-                    throw new InvalidOperationException("Substitutes changed. Retry when idle.");
+            public void Start(){
+                try{post(Attach);}catch(Exception ex){Fail(ex);}
             }
-            void Write(Array values){
-                list.Clear();
-                foreach(var value in values)list.Add(value);
-                snapshot.SetValue(subs,values);
+            public void Stop(){
+                lock(gate){
+                    foreach(var s in sources)s.CollectionChanged-=Added;
+                    sources.Clear();
+                }
             }
-            bool started=false;
-            void Publish(){Verify();started=true;Write(after);}
-            void Restore(){
-                if(!started)return;
-                var current=snapshot.GetValue(subs);
-                if(!ReferenceEquals(current,after)&&!ReferenceEquals(current,before))
-                    throw new InvalidOperationException("Concurrent substitute change. Inspect Genie settings.");
-                Write(before);
+            void Fail(Exception e){
+                Stop();
+                state="inactive · "+e.GetBaseException().Message;
+                try{if(owner.display==this)((Genie.Plugins.IPluginHost)owner.core).Echo("[Prism] Combat display "+state);}catch{}
             }
-            void Finish(){
-                if(!ReferenceEquals(snapshot.GetValue(subs),after))throw new InvalidOperationException("Substitutes changed during repaint.");
-                labels=next;
+            void Attach(){
+                try{
+                    lock(gate){
+                        if(owner.display!=this)return;
+                        var app=Loaded("Avalonia.Application").GetProperty("Current")!.GetValue(null)!;
+                        vm=Get(Get(Get(app,"ApplicationLifetime"),"MainWindow"),"DataContext");
+                        if(!ReferenceEquals(Get(vm,"Core"),owner.core))throw Unsupported();
+                        foreach(var pane in new[]{Get(vm,"GameText"),Get(Get(vm,"StreamTabs"),"Combat")}){
+                            var lines=(IList)Get(pane,"Lines");
+                            var row=lines.GetType().GetGenericArguments().Single();
+                            if(lines.IsReadOnly||row.GetMethod("<Clone>$")==null||new[]{"Text","BoldSpans","Links","PresetSpans"}.Any(n=>row.GetProperty(n)?.CanWrite!=true))throw Unsupported();
+                            var s=(INotifyCollectionChanged)lines;
+                            sources.Add(s);s.CollectionChanged+=Added;
+                        }
+                        state="ready";
+                    }
+                }catch(Exception e){Fail(e);}
             }
-            Verify();
-            return new(Verify,Publish,Restore,Finish);
+            static readonly string[] endings=[" hit"," strike"," blow"];
+            void Added(object? sender,NotifyCollectionChangedEventArgs e){
+                if(e.Action!=NotifyCollectionChangedAction.Add||owner.display!=this||sender is not IList list)return;
+                try{
+                    foreach(var row in e.NewItems!){
+                        var text=(string)Get(row,"Text");
+                        if(text.Length>16384||!endings.Any(w=>text.Contains(w,StringComparison.OrdinalIgnoreCase))||
+                            (bool)Get(row,"IsEcho"))continue;
+                        post(()=>Render(list,row,text,e.NewStartingIndex));
+                    }
+                }catch(Exception ex){Fail(ex);}
+            }
+            void Render(IList list,object row,string text,int index){
+                try{
+                    if(owner.display!=this||state!="ready"||!owner.Current()||!ReferenceEquals(Get(vm!,"Core"),owner.core))return;
+                    if(!(bool)Get(owner.engine!,"Enabled")||!Active(owner.classes!,Tag))return;
+                    while(index>=0&&(index>=list.Count||!ReferenceEquals(list[index],row)))index--;
+                    if(index<0)return;
+                    var hits=new List<(int Start,int End,string Label)>();
+                    foreach(var (rx,label) in rules)
+                        foreach(Match m in rx.Matches(text)){
+                            var g=m.Groups[1];
+                            hits.Add((g.Index,g.Index+g.Length,g.Value.Contains('/')?"":label));
+                        }
+                    if(hits.Count==0)return;
+                    hits.Sort((a,b)=>a.Start.CompareTo(b.Start));
+                    string result=text;
+                    foreach(var h in hits.AsEnumerable().Reverse())result=result.Insert(h.End,h.Label);
+                    var copy=Clone(row);
+                    Set(copy,"Text",result);
+                    foreach(var key in new[]{"BoldSpans","Links","PresetSpans"}){
+                        var prop=row.GetType().GetProperty(key)!;
+                        if(prop.GetValue(row) is not IEnumerable spans)continue;
+                        var parts=new List<object>();
+                        foreach(var span in spans){
+                            int start=(int)Get(span,"Start"),end=checked(start+(int)Get(span,"Length"));
+                            if(start<0||end>text.Length||end<start)return;
+                            void Emit(int left,int right){
+                                if(left>=right)return;
+                                int Shift(int pos)=>hits.Where(h=>h.End<=pos).Sum(h=>h.Label.Length);
+                                var part=Clone(span);
+                                Set(part,"Start",left+Shift(left));
+                                Set(part,"Length",right-left+hits.Where(h=>h.End>left&&h.End<right).Sum(h=>h.Label.Length));
+                                parts.Add(part);
+                            }
+                            foreach(var h in hits){
+                                if(h.Start>=end||h.End<=start)continue;
+                                if(key=="Links")return; // Never modify a clickable damage phrase.
+                                if(key!="BoldSpans")continue;
+                                Emit(start,h.Start);start=Math.Max(start,h.End);
+                            }
+                            Emit(start,end);
+                        }
+                        var values=Array.CreateInstance(prop.PropertyType.GetGenericArguments().Single(),parts.Count);
+                        for(int i=0;i<parts.Count;i++)values.SetValue(parts[i],i);
+                        prop.SetValue(copy,values);
+                    }
+                    if(owner.display!=this||!ReferenceEquals(list[index],row))return;
+                    list[index]=copy;
+                    if(Same((string)Get(row,"Window"),"Combat"))combatHits+=hits.Count;else gameHits+=hits.Count;
+                }catch(Exception ex){Fail(ex);}
+            }
+            static object Clone(object item)=>item.GetType().GetMethod("<Clone>$")!.Invoke(item,null)!;
+            static void Set(object item,string key,object value)=>item.GetType().GetProperty(key)!.SetValue(item,value);
         }
     }
 }

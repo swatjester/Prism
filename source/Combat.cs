@@ -35,9 +35,7 @@ internal static partial class Palette
             string painted=phrase[..cut]+@"(?:\s+"+label+@")?\s+"+phrase[(cut+1)..]+@"\b(?:\s+"+label+")?";
             string qualifier=i==17?"(?!"+mark+")":i==18?"(?="+mark+")":"";
             string highlight=prefix+"("+painted+")"+noNumber+qualifier;
-            // Insert at the end of the phrase. No $ replacements or rewriting game input.
-            string? insert=cfg.Numbers?@"(?<="+prefix+phrase+@")\b"+noNumber+qualifier:null;
-            output.Add(new Paint(highlight,color,["main"],"",insert,i));
+            output.Add(new Paint(highlight,color,["main","combat"],"",cfg.Numbers,i));
         }
     }
 }
