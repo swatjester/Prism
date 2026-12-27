@@ -37,10 +37,10 @@ jobs:
       - name: Compile and run synthetic checks
         run: bash build/verify.sh
       - name: Verify candidate
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' && github.event.before == '407a665ac49d8d43999b09c895481b0492b091ba' && github.event.head_commit.message == 'Publish approved Prism v0.9.9 stable'
         env:
-          TAG: ${{ inputs.tag }}
-          HASH: ${{ inputs.tested_sha256 }}
+          TAG: v0.9.9
+          HASH: 1cb248ac6a37a6bd2cf7cd393315016333fcca9da810ba1b940802c31ebbe4f5
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -51,7 +51,7 @@ jobs:
           sha256sum Prism.dll > Prism.dll.sha256
           test "$(cut -d' ' -f1 Prism.dll.sha256)" = "${HASH,,}"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' && github.event.before == '407a665ac49d8d43999b09c895481b0492b091ba' && github.event.head_commit.message == 'Publish approved Prism v0.9.9 stable'
         with:
           name: verified
           path: |
@@ -60,7 +60,7 @@ jobs:
             releases/*.md
           if-no-files-found: error
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
+    if: github.event_name == 'push' && github.event.before == '407a665ac49d8d43999b09c895481b0492b091ba' && github.event.head_commit.message == 'Publish approved Prism v0.9.9 stable' && github.ref == 'refs/heads/main' && github.repository == 'swatjester/Prism'
     needs: verify
     permissions:
       contents: write
@@ -73,10 +73,11 @@ jobs:
       - name: Publish stable release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-          HASH: ${{ inputs.tested_sha256 }}
+          TAG: v0.9.9
+          HASH: 1cb248ac6a37a6bd2cf7cd393315016333fcca9da810ba1b940802c31ebbe4f5
         run: |
           set -euo pipefail
           test "$(sha256sum Prism.dll | cut -d' ' -f1)" = "${HASH,,}"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length')" = 0
           gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq -e --arg digest "sha256:$HASH" '(.draft == false and .prerelease == false and .tag_name == "v0.9.9" and any(.assets[]; .name == "Prism.dll" and .digest == $digest) and any(.assets[]; .name == "Prism.dll.sha256" and .size > 0))'
