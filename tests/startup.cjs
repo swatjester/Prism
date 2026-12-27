@@ -19,6 +19,16 @@ eval(script+`
 (async()=>{
  loadSaved(data);assert(!$('autoApply').checked);
  const before=JSON.stringify(rules);
+ assert.strictEqual(readCombat().Scope,'Result');assert.strictEqual(readCombat().Gradient,false);
+ const base=cost(rules);
+ for(const Scope of ['Phrase','Result','Location'])for(const Gradient of [false,true]){
+  const state={...readCombat(),Scope,Gradient,Enabled:true,Numbers:true};
+  configureCombat(state);$('combatScope').onchange();
+  assert($('count').textContent.includes(String(base+(Gradient?168:24))));
+  await save('save');configureCombat();loadSaved(disk);
+  assert.deepStrictEqual(readCombat(),state);assert.strictEqual(JSON.stringify(rules),before);
+ }
+ console.log('All combat scope/gradient saves, reloads and estimates passed');
  for(const flag of [true,false]){
   $('autoApply').checked=flag;$('autoApply').onchange();
   await save('save');assert.strictEqual(JSON.parse(disk).AutoApply,flag);

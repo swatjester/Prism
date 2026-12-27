@@ -131,9 +131,19 @@ In v0.9.3, **Save As…** and **Download JSON** are separate buttons, and **Reve
 
 ### Combat damage
 
-Open **Combat damage** in `/prism edit`. Enable **Color damage in Game and Combat** and optionally **Show damage level**. Both start off. Choose Tide → red or Silver → red and adjust the six stops. Save to the active JSON. The 24 severity ranks run from 0/23 to 23/23. Each phrase and its number share a shade.
+In `/prism edit`, expand **Combat damage** and enable **Color damage in Game and Combat**. Choose a palette, adjust the six color stops, and optionally enable **Show damage level**. Choose one of the following scopes.
 
-Prism 0.9.8 handles new hit descriptions in both Combat and Game, including Combat lines echoed into Game. Genie 5.1.0 routes these echoes around normal substitutions and gives Monster Bold priority over highlights. Prism now adjusts the displayed copy of a hit and preserves the surrounding bold text. The optional number uses the same shade as the damage phrase. This version creates no Genie substitutes and leaves incoming text for scripts and triggers unchanged.
+| Scope | Colored text |
+| --- | --- |
+| **Damage Result** (default) | Genie's gold hit result, including flavor text and injuries |
+| **Damage Phrase** | The severity phrase and optional number |
+| **Damage Phrase + Location** | The severity phrase, optional number and recognized body parts |
+
+**Per-letter gradient** is optional and starts off. It cycles through seven shades of the hit's severity color. Solid combat colors use 24 highlights. Gradients use 168. Check the editor estimate before saving.
+
+Existing configurations default to Damage Result and retain the previous enable, numbering and palette choices. The new controls apply to new hits in Game and Combat. No community settings package or changes to Genie are required.
+
+Save to your active JSON. Prism colors the displayed copy of a hit. Script and trigger input stays unchanged. Missing or ambiguous gold spans fall back to the phrase. The location option recognizes common English body parts and may miss unusual wording.
 
 **Upgrade from 0.9.7** — While idle, run `/prism clear` before `#plugin update Prism` so the old version can remove its own substitutes. Existing saved combat and equipment choices carry forward. If unexpected PrismEquip01 substitutes remain, stop and inspect the baseline. Do not delete unfamiliar rules.
 

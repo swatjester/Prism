@@ -19,7 +19,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 #suggestions:not(:empty){margin:10px 0;color:#bbc6dc;font-size:13px}
 #suggestions button{font-weight:600;padding:5px 9px}#family{width:auto;max-width:100%}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.8 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.9 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -47,6 +47,8 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <details id=combatPanel style="padding:16px;background:#111620;border:1px solid #34394a;border-radius:12px">
 <summary style="font-weight:700;cursor:pointer">Combat damage</summary>
 <p><label><input type=checkbox id=combatEnabled> Color damage in Game and Combat</label></p>
+<p><label>Highlight scope <select id=combatScope><option value=Phrase>Damage Phrase</option><option value=Result selected>Damage Result</option><option value=Location>Damage Phrase + Location</option></select></label></p>
+<p><label><input type=checkbox id=combatGradient> Per-letter gradient</label></p>
 <p><label><input type=checkbox id=combatNumbers> Show damage level (n/23)</label></p>
 <div class=row><button id=tide97>Tide → red</button><button id=mist97>Silver → red</button></div>
 <div id=knots97 style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0;text-align:center"></div>
@@ -466,7 +468,7 @@ function draw(){
  budget();
 }
 function budget(){
- const total=cost(rules)+($('combatEnabled').checked?24:0),limit=Number($('limit').value);
+ const total=cost(rules)+($('combatEnabled').checked?($('combatGradient').checked?168:24):0),limit=Number($('limit').value);
  $('count').textContent=rules.length+' items · '+total+' estimated highlights';
  $('budget').textContent=!$('limit').checkValidity()?'Enter a whole limit from 1 to 4096.':!total?'Empty draft. Use /prism clear to remove active highlights.':total>limit?'You can save. Apply blocked above '+limit+'. Try a lower quality.':total>256?'Large draft. Check scrolling speed after applying.':'Within apply limit. Run /prism check to verify.';
 
@@ -574,7 +576,7 @@ const wells97=ranks97.map(rank=>{
  w.type='color'; w.style.width='100%'; w.title='Level '+rank;
  l.append(w,String(rank)); $('knots97').append(l); w.oninput=preview97;return w;
 });
-function readCombat(){return {Enabled:$('combatEnabled').checked,Numbers:$('combatNumbers').checked,Stops:wells97.map(w=>w.value)}}
+function readCombat(){return {Scope:$('combatScope').value,Gradient:$('combatGradient').checked,Enabled:$('combatEnabled').checked,Numbers:$('combatNumbers').checked,Stops:wells97.map(w=>w.value)}}
 function preview97(){
  const c=readCombat(), box=$('sample97');box.replaceChildren();
  $('combatNumbers').disabled=!c.Enabled;
@@ -582,18 +584,35 @@ function preview97(){
  for(const [rank,name,note] of samples){
   let k=Math.max(1,ranks97.findIndex(x=>x>=rank)),t=(rank-ranks97[k-1])/(ranks97[k]-ranks97[k-1]);
   const rgb=[1,3,5].map(n=>{const val=j=>parseInt(c.Stops[j].slice(n,n+2),16);return Math.round(val(k-1)*(1-t)+val(k)*t)});
-  const line=document.createElement('div'),span=document.createElement('span');
-  span.style.color='rgb('+rgb.join(',')+')';span.textContent=name+(c.Enabled&&c.Numbers?' ('+rank+'/23)':'');
-  line.append(span,note||'');box.append(line);
+  const line=document.createElement('div');
+  function paint(text){
+   let i=0;
+   for(const ch of c.Gradient?[...text]:[text]){
+    const part=document.createElement('span'),k=c.Gradient?6-Math.abs(6-i++%12):3;
+    const tint=rgb.map(v=>Math.round(k<=3?v*(88+4*k)/100:v+(255-v)*(k-3)*0.1));
+    part.style.color='rgb('+tint.join(',')+')';part.textContent=ch;line.append(part);
+   }
+  }
+  const phrase=name+(c.Enabled&&c.Numbers?' ('+rank+'/23)':'');
+  if(rank===10||rank===23){
+   line.style.margin='8px 0';line.style.color='#FFD246';
+   const lead=rank===10?'The foot lands a ':'The foot lands an ';
+   const middle=rank===10?' to the ':" (So that's what it felt like when Grazhir shattered!) that shatters ";
+   const location=rank===10?'chest':'both shoulders';
+   if(c.Scope==='Result')paint(lead+phrase+middle+location+'.');
+   else{line.append(lead);paint(phrase);line.append(middle);if(c.Scope==='Location')paint(location);else line.append(location);line.append('.')}
+  }else{paint(phrase);if(note){if(c.Scope==='Result')paint(note);else line.append(note)}}
+  box.append(line);
  }
 }
 function palette97(stops){wells97.forEach((w,i)=>w.value=stops[i]);preview97()}
 function configureCombat(c){
+ $('combatScope').value=c?.Scope??'Result';$('combatGradient').checked=c?.Gradient===true;
  $('combatEnabled').checked=c?.Enabled===true;$('combatNumbers').checked=c?.Numbers===true;palette97(c?.Stops||tide97Colors);
 }
 $('tide97').onclick=()=>palette97(tide97Colors);
 $('mist97').onclick=()=>palette97(['#A4ADB9','#D7DEE6','#FFFFFF','#FFAB82','#FF614C','#FF273D']);
-$('combatEnabled').onchange=$('combatNumbers').onchange=()=>{preview97();budget()};
+$('combatScope').onchange=$('combatGradient').onchange=$('combatEnabled').onchange=$('combatNumbers').onchange=()=>{preview97();budget()};
 configureCombat();
 let initialAuto=false;
 function showAuto(){
@@ -639,7 +658,7 @@ function readDraft(raw){
  if(!Array.isArray(hidden)||hidden.some(k=>typeof k!=='string'||!Object.hasOwn(pal,k)))throw Error('Invalid template settings.');
  if(!legacy&&'AutoApply' in data&&typeof data.AutoApply!=='boolean')throw Error('AutoApply must be true or false.');
  const combat=data.Combat;
- if(combat!==undefined&&(typeof combat?.Enabled!=='boolean'||typeof combat.Numbers!=='boolean'||!Array.isArray(combat.Stops)||combat.Stops.length!==6||!combat.Stops.every(x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x))))throw Error('Invalid combat settings.');
+ if(combat!==undefined&&(combat==null||(combat.Scope!==undefined&&!['Phrase','Location','Result'].includes(combat.Scope))||(combat.Gradient!==undefined&&typeof combat.Gradient!=='boolean')||typeof combat?.Enabled!=='boolean'||typeof combat.Numbers!=='boolean'||!Array.isArray(combat.Stops)||combat.Stops.length!==6||!combat.Stops.every(x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x))))throw Error('Invalid combat settings.');
  return {a,g,q,l,hidden,auto:data.AutoApply===true,combat};
 }
 function loadSaved(raw=baseline,importing=false){

@@ -122,7 +122,7 @@ Check(active.Rules.SequenceEqual(new[]{user}),"second shutdown");
  var engine=f.Highlights;
  var subs=f.Substitutes;
  var other=subs.AddRule("nothing here","kept");
- List<Paint> Damage(bool enabled,bool numbers)=>Generate(JsonSerializer.Serialize(new{Version=8,Quality=32,ApplyLimit=2048,Rules=enabled?Array.Empty<Item>():new[]{new Item("test sword","main",["#FFFFFF"])},Combat=new{Enabled=enabled,Numbers=numbers,Stops=new[]{"#BDD1DE","#62DFBC","#FFDE71","#FF974B","#FF5F50","#FF3046"}}}));
+ List<Paint> Damage(bool enabled,bool numbers,string scope="Phrase",bool gradient=false)=>Generate(JsonSerializer.Serialize(new{Version=8,Quality=32,ApplyLimit=2048,Rules=enabled?Array.Empty<Item>():new[]{new Item("test sword","main",["#FFFFFF"])},Combat=new{Scope=scope,Gradient=gradient,Enabled=enabled,Numbers=numbers,Stops=new[]{"#BDD1DE","#62DFBC","#FFDE71","#FF974B","#FF5F50","#FF3046"}}}));
  void Set(bool enabled,bool numbers)=>session.Change(engine,Damage(enabled,numbers),()=>{});
  var game=new Pane();var combat=new Pane();
  var vm=new {Core=f,GameText=game,StreamTabs=new{Combat=combat}};
@@ -159,6 +159,34 @@ Check(active.Rules.SequenceEqual(new[]{user}),"second shutdown");
   }
  }
  string numbered="lands an apocalyptic (23/23) strike";
+ string rawHit="You kick. The foot lands an apocalyptic strike (So that's what it felt like when Grazhir shattered!) that shatters both shoulders with a blow to the upper back.";
+ foreach(string scope in new[]{"Phrase","Result","Location"})
+ foreach(bool gradient in new[]{false,true}){
+  var config=Damage(true,true,scope,gradient);
+  session.Change(engine,config,()=>{});Pump();
+  foreach(var pane in new[]{game,combat}){
+   var row=new Row(rawHit,pane==game?"main":"Combat",[new Span98(10,rawHit.Length-10)]);
+   pane.Lines.Add(row);Pump();
+   var now=pane.Lines.Last();
+   var colors=new string?[now.Text.Length];
+   foreach(var r in engine.Rules){
+    foreach(var (ix,len) in r.GetMatchPositions(now.Text))
+     for(int j=ix;j<ix+len;j++)colors[j]=r.ForegroundColor;
+   }
+   var painted=string.Concat(now.Text.Where((ch,i)=>colors[i]!=null));
+   string expected=scope=="Result"?now.Text[10..]:"apocalyptic strike (23/23)"+(scope=="Location"?"both shouldersupper back":"");
+   Check(painted==expected&&colors.OfType<string>().Distinct().Count()==(gradient?7:1)&&
+     now.BoldSpans!.All(b=>colors.Skip(b.Start).Take(b.Length).All(x=>x==null)),scope+" gradient="+gradient+" "+row.Window);
+   Check(!engine.Rules.Any(r=>r.GetMatchPositions(new string(now.Text.AsSpan())).Any()),"unrelated equal text preserved");
+  }
+ }
+ var oldConfig=Generate("""{"Version":8,"Quality":32,"ApplyLimit":2048,"Rules":[],"Combat":{"Enabled":true,"Numbers":true,"Stops":["#FFFFFF","#EEEEEE","#DDDDDD","#CCCCCC","#BBBBBB","#AAAAAA"]}}""");
+ Check(oldConfig.Count==24&&oldConfig.All(p=>p.Area=="Result"&&!p.Gradient),"legacy result default");
+ session.Change(engine,oldConfig,()=>{});Pump();
+ var plain=new Row("The hand lands a powerful strike to the chest.","main",null);
+ game.Lines.Add(plain);Pump();
+ Check(engine.Rules.SelectMany(r=>r.GetMatchPositions(game.Lines.Last().Text)).Single().Start==17,"missing result span falls back to phrase");
+ Set(true,true);Pump();
  Check(Show(numbered,game)==numbered,"existing number");
  Check(Show("a light hit",combat)=="a light hit","no context");
  Reject(()=>session.Change(engine,Damage(true,false),()=>throw new Exception("failed repaint")),"failed repaint");

@@ -40,6 +40,7 @@ internal static partial class Palette
         foreach(var p in paints){
             var rule=(T)add.Invoke(stage,[p.Pattern,p.Color,p.Background,regex,false,true,Tag,"","",p.Windows])!;
             if(regexField.GetValue(rule)==null)throw new FormatException("Genie rejected "+p.Pattern);
+            if(p.Rank>=0)regexField.SetValue(rule,new CombatInk(p));
             incoming.Add(rule);
         }
         int at=Array.FindIndex(before,Own);

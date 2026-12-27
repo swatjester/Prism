@@ -14,7 +14,7 @@ internal static partial class Palette
             next?.Start();
         }
         internal Action StageDisplay(List<Paint> paints){
-            var choices=paints.Where(p=>p.Rank>=0).ToArray();
+            var choices=paints.Where(p=>p.Rank>=0&&p.Shade==0).ToArray();
             var next=choices.Length==0?null:new Display(this,choices);
             return ()=>SwitchDisplay(next);
         }
@@ -24,8 +24,9 @@ internal static partial class Palette
         sealed class Display
         {
             readonly Session owner;
+            readonly Paint settings;
             readonly Action<Action> post;
-            readonly (Regex Rx,string Label)[] rules;
+            readonly (Regex Rx,string Label,int Rank)[] rules;
             readonly List<INotifyCollectionChanged> sources=new();
             readonly object gate=new();
             object? vm;
@@ -36,7 +37,8 @@ internal static partial class Palette
                 ??throw new NotSupportedException("Missing display API "+name);
             public Display(Session session,Paint[] paints){
                 owner=session;
-                rules=paints.Select(p=>(new Regex(p.Pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50)),p.Number?$" ({p.Rank}/23)":"")).ToArray();
+                settings=paints[0];
+                rules=paints.Select(p=>(new Regex(p.Pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50)),p.Number?$" ({p.Rank}/23)":"",p.Rank)).ToArray();
                 var type=Loaded("Avalonia.Threading.Dispatcher");
                 var ui=type.GetProperty("UIThread")!.GetValue(null)!;
                 var method=type.GetMethods().Single(m=>m.Name=="Post"&&m.GetParameters() is [var a,var b]&&a.ParameterType==typeof(Action)&&b.ParameterType.Name=="DispatcherPriority");
@@ -93,16 +95,60 @@ internal static partial class Palette
                     if(!(bool)Get(owner.engine!,"Enabled")||!Active(owner.classes!,Tag))return;
                     while(index>=0&&(index>=list.Count||!ReferenceEquals(list[index],row)))index--;
                     if(index<0)return;
-                    var hits=new List<(int Start,int End,string Label)>();
-                    foreach(var (rx,label) in rules)
+                    var hits=new List<(int Start,int End,string Label,int Rank)>();
+                    foreach(var (rx,label,rank) in rules)
                         foreach(Match m in rx.Matches(text)){
                             var g=m.Groups[1];
-                            hits.Add((g.Index,g.Index+g.Length,g.Value.Contains('/')?"":label));
+                            hits.Add((g.Index,g.Index+g.Length,g.Value.Contains('/')?"":label,rank));
                         }
                     if(hits.Count==0)return;
                     hits.Sort((a,b)=>a.Start.CompareTo(b.Start));
-                    string result=text;
+                    var areas=new List<(int Start,int End,int Rank)>();
+                    var bold=row.GetType().GetProperty("BoldSpans")!.GetValue(row) as IEnumerable;
+                    foreach(var hit in hits){
+                        int left=hit.Start,right=hit.End;
+                        if(bold!=null)foreach(var span in bold){
+                            int a=(int)Get(span,"Start"),b=checked(a+(int)Get(span,"Length"));
+                            if(a<=hit.Start&&b>=hit.End&&a>=0&&b<=text.Length&&
+                               hits.Count(h=>h.Start>=a&&h.End<=b)==1){
+                                left=a;right=b;break;
+                            }
+                        }
+                        if(settings.Area=="Result"){
+                            areas.Add((left,right,hit.Rank));continue;
+                        }
+                        areas.Add((hit.Start,hit.End,hit.Rank));
+                        if(settings.Area!="Location")continue;
+                        int end=right>hit.End?right:text.Length;
+                        int next=hits.FindIndex(h=>h.Start>hit.Start);
+                        if(next>=0)end=Math.Min(end,hits[next].Start);
+                        int depth=0;
+                        for(int j=hit.End;j<end;j++){
+                            char ch=text[j];
+                            if(ch=='(')depth++;
+                            if(ch==')'&&depth>0)depth--;
+                            if(depth==0&&ch is '.' or '!' or '?' or '\n'){end=j;break;}
+                        }
+                        foreach(Match part in anatomy.Matches(text,hit.End)){
+                            if(part.Index>=end)break;
+                            if(text.LastIndexOf('(',part.Index)>text.LastIndexOf(')',part.Index))continue;
+                            areas.Add((part.Index,part.Index+part.Length,hit.Rank));
+                        }
+                    }
+                    string result=new string(text.AsSpan());
                     foreach(var h in hits.AsEnumerable().Reverse())result=result.Insert(h.End,h.Label);
+                    int Shift(int pos)=>hits.Where(h=>h.End<=pos).Sum(h=>h.Label.Length);
+                    var ranges=new List<InkRange>();
+                    foreach(var area in areas){
+                        int first=area.Start+Shift(area.Start),last=area.End+Shift(area.End);
+                        if(!settings.Gradient){ranges.Add(new(first,last,area.Rank,0));continue;}
+                        int n=0;
+                        for(int j=first;j<last;){
+                            int len=System.Globalization.StringInfo.GetNextTextElementLength(result.AsSpan(j,last-j));
+                            ranges.Add(new(j,j+len,area.Rank,6-Math.Abs(6-n++%12)));
+                            j+=len;
+                        }
+                    }
                     var copy=Clone(row);
                     Set(copy,"Text",result);
                     foreach(var key in new[]{"BoldSpans","Links","PresetSpans"}){
@@ -114,13 +160,13 @@ internal static partial class Palette
                             if(start<0||end>text.Length||end<start)return;
                             void Emit(int left,int right){
                                 if(left>=right)return;
-                                int Shift(int pos)=>hits.Where(h=>h.End<=pos).Sum(h=>h.Label.Length);
+
                                 var part=Clone(span);
                                 Set(part,"Start",left+Shift(left));
                                 Set(part,"Length",right-left+hits.Where(h=>h.End>left&&h.End<right).Sum(h=>h.Label.Length));
                                 parts.Add(part);
                             }
-                            foreach(var h in hits){
+                            foreach(var h in areas){
                                 if(h.Start>=end||h.End<=start)continue;
                                 if(key=="Links")return; // Never modify a clickable damage phrase.
                                 if(key!="BoldSpans")continue;
@@ -133,6 +179,7 @@ internal static partial class Palette
                         prop.SetValue(copy,values);
                     }
                     if(owner.display!=this||!ReferenceEquals(list[index],row))return;
+                    ink.Add(result,ranges);
                     list[index]=copy;
                     if(Same((string)Get(row,"Window"),"Combat"))combatHits+=hits.Count;else gameHits+=hits.Count;
                 }catch(Exception ex){Fail(ex);}
@@ -141,4 +188,39 @@ internal static partial class Palette
             static void Set(object item,string key,object value)=>item.GetType().GetProperty(key)!.SetValue(item,value);
         }
     }
+}
+
+internal static partial class Palette
+{
+    // Genie enumerates one set of match positions per foreground. Share the
+    // resolved positions across those queries, scoped to this exact display
+    // string so equal chat/script text cannot pick up combat formatting.
+    sealed record InkRange(int Start,int End,int Rank,int Shade);
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string,List<InkRange>> ink=new();
+    sealed class CombatInk:Regex
+    {
+        public CombatInk(Paint paint):base("(?!)"){
+            factory=new InkFactory(paint.Rank,paint.Shade,paint.Gradient);
+        }
+        sealed class InkFactory(int rank,int shade,bool gradient):RegexRunnerFactory
+        {
+            protected override RegexRunner CreateInstance()=>new Reader(rank,shade,gradient);
+        }
+        sealed class Reader(int rank,int shade,bool gradient):RegexRunner
+        {
+            protected override void Scan(ReadOnlySpan<char> input){
+                if(runtext!=null&&ink.TryGetValue(runtext,out var ranges))
+                    foreach(var r in ranges){
+                        if(r.Start<runtextpos||r.Rank!=rank||(gradient&&r.Shade!=shade))continue;
+                        Capture(0,r.Start,r.End);
+                        runtextpos=r.End;
+                        return;
+                    }
+                runtextpos=input.Length;
+            }
+        }
+    }
+    static readonly Regex anatomy=new(
+        @"\b(?:(?:left|right|upper|lower|front|rear|hind|both|back of the)\s+){0,3}(?:heads?|faces?|foreheads?|skulls?|temples?|eyes?|ears?|noses?|mouths?|jaws?|chins?|necks?|throats?|shoulders?|arms?|forearms?|elbows?|wrists?|hands?|fingers?|thumbs?|chests?|ribs?|backs?|spines?|abdomens?|bell(?:y|ies)|stomachs?|sides?|flanks?|hips?|waists?|groins?|legs?|thighs?|hamstrings?|knees?|shins?|calf|calves|ankles?|foot|feet|toes?|tails?|wings?|paws?|claws?|snouts?|muzzles?|tentacles?)\b",
+        RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50));
 }
