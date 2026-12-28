@@ -18,9 +18,9 @@ const confirm=()=>true;
 nodes.templateDialog={showModal(){},close(){}};
 eval(script+`
 (async()=>{
- assert.equal(templates().length,98);
- assert.equal($('extras').children.length,98);
- for(const [family,count] of Object.entries({Metals:32,Woods:8,Gems:20,Fabrics:12,Colors:5,Effects:4})){
+ assert.equal(templates().length,123);
+ assert.equal($('extras').children.length,123);
+ for(const [family,count] of Object.entries({Metals:33,Woods:8,Gems:22,Fabrics:12,Colors:5,Effects:4,Runestones:28})){
   $('family').value=family;palettes();assert.equal($('extras').children.length,count);
   for(const name of Object.keys(materials[family])){
    const p=templates().find(t=>t.Name===name);
@@ -53,6 +53,9 @@ eval(script+`
  assert.deepEqual(materialHits('a lightning amethyst flask'),['Lightning Amethyst']);
  assert.deepEqual(materialHits('a blood-red lightning bolt'),['Blood','Lightning']);
  assert.deepEqual(materialHits('ice and bloodwood with icesteel'),['Ice','Bloodwood','Icesteel']);
+ assert.deepEqual(materialHits('an ice-blue celestite runestone'),['Celestite','Ice']);
+ assert.equal(suggest('a blue iheaneu’a runestone'),"Iheaneu'a");
+ for(const n of runeNames)assert.equal(suggest('a silver '+n+' runestone').toLowerCase(),n);
  const mixed='a tyrium-tipped gloomwood spear with black penhetite';
  assert.deepEqual(materialHits(mixed),['Tyrium','Gloomwood','Penhetite']);
  assert.deepEqual(materialHits('a watersilk bag with cambrinth beads'),['Watersilk','Cambrinth']);
@@ -60,23 +63,23 @@ eval(script+`
  assert.strictEqual(suggestions('telothian',namedTemplates([...templates(),own]))[0],own);
  const hidden=namedTemplates(templates().filter(t=>t.Name!=='Tyrium'));
  assert.equal(suggestions(mixed,hidden)[0].Name,'Gloomwood');
- console.log('77 material, color and effect matches, category filters, custom precedence and mixed suggestions passed');
+ console.log('102 material, color and effect matches, category filters, custom precedence and mixed suggestions passed');
  loadSaved(data);
  const before=JSON.stringify(rules);
  $('newTemplate').onclick();$('templateName').value='Midnight';
  $('templateBg').checked=true;$('templateColor').value='#ffeeee';$('templatePlus').onclick();
- $('updateTemplate').onclick();assert.equal(templates().length,99);
+ $('updateTemplate').onclick();assert.equal(templates().length,124);
  assert.equal(custom[0].Colors.length,4);
  openTemplate(templates().find(p=>p.Name==='Midnight'));$('templateName').value='Twilight';$('updateTemplate').onclick();
  assert.equal(custom[0].Name,'Twilight');
- openTemplate(templates()[0]);$('deleteTemplate').onclick();assert.equal(templates().length,98);
+ openTemplate(templates()[0]);$('deleteTemplate').onclick();assert.equal(templates().length,123);
  openTemplate(templates().find(p=>p.Name==='Fire'));swatches=['#abcdab'];$('updateTemplate').onclick();
- assert.equal(templates().length,98);assert.equal(templates().find(p=>p.Name==='Fire').Colors[0],'#abcdab');
+ assert.equal(templates().length,123);assert.equal(templates().find(p=>p.Name==='Fire').Colors[0],'#abcdab');
  await save('save');loadSaved(disk);
- assert.equal(templates().length,98);assert.equal(custom[0].Background,'#ffeeee');
+ assert.equal(templates().length,123);assert.equal(custom[0].Background,'#ffeeee');
  assert.equal(JSON.stringify(rules),before);
  openTemplate(templates().find(p=>p.Name==='Twilight'));$('deleteTemplate').onclick();
- $('restoreTemplates').onclick();assert.equal(templates().length,98);
+ $('restoreTemplates').onclick();assert.equal(templates().length,123);
  assert.equal(templates().find(p=>p.Name==='Fire').Colors[0],'#abcdab');
  assert.equal(JSON.stringify(rules),before);
  const cookie=templates().find(p=>p.Name==='Cookies & Cream');
@@ -99,5 +102,5 @@ eval(script+`
  assert(!rules[1].Sharp&&templates().find(p=>p.Name==='Glacier').Sharp);
  assert(!valid({...rules[1],Sharp:'false'}));
  assert(!checkNames([{...cookie,Sharp:1}]));
- console.log('98 templates, create, rename, backing, edit, delete, restore, reload and item preservation passed');
+ console.log('123 templates, create, rename, backing, edit, delete, restore, reload and item preservation passed');
 })()`);

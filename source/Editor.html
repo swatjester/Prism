@@ -29,7 +29,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <label>Brief list<input id=shortList style="width:100%" placeholder="In the container you see…"></label>
 <label>Rummage list<input id=longList style="width:100%" placeholder="You rummage through the container and see…"></label>
 <button id=pair>Review pairs</button><hr><details open><summary>Gradient templates · <span id=templateCount></span></summary>
-<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Effects</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
+<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Effects</option><option>Runestones</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
 <div id=extras></div></details>
 <dialog id=templateDialog aria-label="Edit gradient template">
 <h2>Gradient template</h2><input id=templateName placeholder="Template name" aria-label="Template name" maxlength=48>
@@ -96,6 +96,30 @@ Object.assign(pal,{
 });
 
 const materials={
+ Runestones:{
+  "Asketine":["#718776", "#9FB597", "#BECCA9", "#9FB597", "#718776"],
+  "Avaes":["#9AA3C4", "#C1C9ED", "#F5EDFF", "#C1C9ED", "#9AA3C4"],
+  "Axinite":["#A06A86", "#C995A5", "#F1CDA4", "#C995A5", "#A06A86"],
+  "Azurite":["#475CDF", "#508EFE", "#70D5FF", "#508EFE", "#475CDF"],
+  "Calavarite":["#B39254", "#E6C662", "#FFF6CA", "#E6C662", "#B39254"],
+  "Celestite":["#71BDE6", "#B8E8FF", "#F5FFFF", "#B8E8FF", "#71BDE6"],
+  "Elbaite":["#56CCAE", "#B3F0A9", "#FF9EB7", "#F18DC1", "#9EDCCD"],
+  "Electrum":["#C7AF69", "#F0D397", "#FFFCDD", "#F0D397", "#C7AF69"],
+  "Erythrite":["#C76FC8", "#FFACCC", "#AB77DB", "#FFB6D2", "#D174BB"],
+  "Hafaltu":["#9A7A6B", "#CC9966", "#F7D194", "#CC9966", "#9A7A6B"],
+  "Iheaneu'a":["#775DBA", "#B8A1F5", "#EFE0FF", "#B8A1F5", "#775DBA"],
+  "Imnera":["#66B5F3", "#9EDAFF", "#E0F6FF", "#9EDAFF", "#66B5F3"],
+  "Indakar":["#E0855D", "#F1B361", "#FFECAE", "#F1B361", "#E0855D"],
+  "Lemicule":["#97B690", "#C5DBAA", "#F5F2BA", "#C5DBAA", "#97B690"],
+  "Malachite":["#259E75", "#86E990", "#39B887", "#8FF4B5", "#209875"],
+  "Quartz":["#A2B8C3", "#E1E9EF", "#FFFFFF", "#E1E9EF", "#A2B8C3"],
+  "Rhodonite":["#C6425D", "#FF7763", "#FFACE1", "#FF7763", "#C6425D"],
+  "Scheelite":["#E08641", "#F4B858", "#FFF8B9", "#F4B858", "#E08641"],
+  "Selenite":["#B3BCCA", "#E6E1E9", "#FFFCEF", "#E6E1E9", "#B3BCCA"],
+  "Sraeth":["#728F9B", "#90BEB4", "#B0DDC6", "#90BEB4", "#728F9B"],
+  "Topaz":["#E8932D", "#FFD75D", "#FFF9BE", "#FFD75D", "#E8932D"],
+  "Zengalmi":["#7971C6", "#A6B9F7", "#EBF2FF", "#A6B9F7", "#7971C6"],
+ },
  Effects:{
   "Flames":["#F33B25","#FF821B","#FFE042","#FFF7CA","#FF9E18","#F53919"],
   "Lightning":["#A16BFF","#7BA4FF","#F7FFFF","#64EEFF","#EAFBFF","#9784FF"],
@@ -110,6 +134,7 @@ const materials={
   "Yavash-red":["#D63852","#FF5342","#FF9979","#FF4341","#E33354"]
  },
  Metals:{
+  "Ithridu":["#6C96A7", "#94CFD6", "#F4E2AC", "#94CFD6", "#6C96A7"],
   "Palladium":["#819C9E","#BCD2D0","#F6FFFF","#CCE2DF","#8AA7AD"],
   "Platinum":["#ABA7C2", "#D8D8ED", "#FFFFFF", "#EDEBF7", "#B8B6CD"],
   "Silver":["#859FBE", "#D0E7FF", "#FFFFFF", "#ADC8E4", "#91ADCB"],
@@ -154,6 +179,8 @@ const materials={
   "Spiritwood":["#D6D5C5", "#FFFFFB", "#EBEAE0", "#FFFFFF", "#CBC9C2"],
  },
  Gems:{
+  "Albredine":["#B2ABCE", "#E4CFE7", "#FFFCEB", "#C9F5F1", "#B2B5E6"],
+  "Obsidian":["#090D13", "#323044", "#151320", "#394453", "#0B0C14"],
   "Black Diamond":["#10101D","#403F57","#111323","#4B5060","#080C15"],
   "Howlite":["#E9E7DF","#A1A9B5","#FAFBF6","#9BA2AC","#E7E7DF"],
   "Kyanite":["#4A73DB", "#69B9FF", "#C4ECFF", "#638FEE", "#5468CC"],
@@ -186,12 +213,13 @@ const materials={
   "Watersilk":["#4199B7", "#5EDBC8", "#D6FAFC", "#77D1EF", "#54B6CC", "#71DAD7"],
  },
 };
-const backgrounds={"Black Diamond":"#C3D2E2","Katamba-black":"#CDC9DE","Damite": "#C3BFB9", "Haralun": "#A1AAB6", "Darkstone": "#C5AB91", "Penhetite": "#D3BCA3", "Ka'hurst": "#B6F3CD", "Diacan": "#B5CBD9", "Ebonwood": "#D3BFA6", "Katambite": "#FFDB74", "Black ink": "#F4F1E8", "Cookies & Cream": "#79746F"};
+const backgrounds={"Obsidian":"#CCD0DC","Black Diamond":"#C3D2E2","Katamba-black":"#CDC9DE","Damite": "#C3BFB9", "Haralun": "#A1AAB6", "Darkstone": "#C5AB91", "Penhetite": "#D3BCA3", "Ka'hurst": "#B6F3CD", "Diacan": "#B5CBD9", "Ebonwood": "#D3BFA6", "Katambite": "#FFDB74", "Black ink": "#F4F1E8", "Cookies & Cream": "#79746F"};
 const materialNames=new Map([['ruby','Gems'],['emerald','Gems'],['amethyst','Gems'],['pearl','Gems']]);
 for(const [family,entries] of Object.entries(materials)){
  Object.assign(pal,entries);
  for(const name of Object.keys(entries))materialNames.set(name.toLowerCase(),family);
 }
+const runeNames=new Set([...Object.keys(materials.Runestones),'Ilmenite','Sunstone','Xibaryl','Ithridu','Albredine','Obsidian'].map(n=>n.toLowerCase()));
 let custom=[];
 const bg=()=>$('useBg').checked?$('backing').value:'';
 function setBg(value){
@@ -210,7 +238,7 @@ function palettes(){
  $('extras').replaceChildren();
  const all=templates();
  const family=$('family').value;
- const visible=p=>!family||(family==='Custom'?p.id.startsWith('user:'):materialNames.get(key(p.Name))===family);
+ const visible=p=>!family||(family==='Runestones'?runeNames.has(key(p.Name)):family==='Custom'?p.id.startsWith('user:'):materialNames.get(key(p.Name))===family);
  $('templateCount').textContent=all.filter(visible).length;
  $('restoreTemplates').disabled=!hiddenDefaults.length;
  for(const p of all){
@@ -319,13 +347,15 @@ const hints={Fire:/\b(fiery|flaming|orange|ember)\b/i,Bloom:/\b(purple|violet|am
 const matchMaterials=Object.entries(materials).flatMap(([family,group])=>Object.keys(group).map(name=>{
  const aliases={'Mist Grey':'misty?[ -]+gr[ae]y',Flames:'flames?',Ice:'ic[ey]',Lightning:'lightning(?![ -]+amethysts?\\b)',Blood:'blood(?![ -]+orange\\b)'};
  const pattern=aliases[name]??name.replace(/[ -]/g,'[ -]+').replaceAll("'", "['’‘ʼ]");
- return [name,new RegExp('\\b'+pattern+(family==='Gems'?'s?':'')+'\\b','i')];
+ return [name,new RegExp('\\b'+pattern+(family==='Gems'||family==='Runestones'?'s?':'')+'\\b','i')];
 }));
 function materialHits(text){
  // Skip the gold inside an alloy name while retaining a separate gold accent.
  const plain=text.replace(/\b(?:rose|white)[ -]+gold\b/gi,m=>' '.repeat(m.length));
+ const rune=/\brunestones?\b/i.test(text);
+ const priority=name=>rune&&runeNames.has(key(name))?0:1;
  return matchMaterials.map(([name,re])=>[name,(name==='Gold'?plain:text).search(re)]).filter(([,i])=>i>=0)
-  .sort((a,b)=>a[1]-b[1]||b[0].length-a[0].length).map(([name])=>name);
+  .sort((a,b)=>priority(a[0])-priority(b[0])||a[1]-b[1]||b[0].length-a[0].length).map(([name])=>name);
 }
 const genericHint=text=>Object.keys(hints).find(k=>hints[k].test(text));
 const suggest=text=>materialHits(text)[0]||genericHint(text);
