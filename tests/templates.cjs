@@ -18,9 +18,9 @@ const confirm=()=>true;
 nodes.templateDialog={showModal(){},close(){}};
 eval(script+`
 (async()=>{
- assert.equal(templates().length,92);
- assert.equal($('extras').children.length,92);
- for(const [family,count] of Object.entries({Metals:32,Woods:8,Gems:19,Fabrics:10,Colors:5})){
+ assert.equal(templates().length,94);
+ assert.equal($('extras').children.length,94);
+ for(const [family,count] of Object.entries({Metals:32,Woods:8,Gems:19,Fabrics:12,Colors:5})){
   $('family').value=family;palettes();assert.equal($('extras').children.length,count);
   for(const name of Object.keys(materials[family])){
    const p=templates().find(t=>t.Name===name);
@@ -55,23 +55,23 @@ eval(script+`
  assert.strictEqual(suggestions('telothian',namedTemplates([...templates(),own]))[0],own);
  const hidden=namedTemplates(templates().filter(t=>t.Name!=='Tyrium'));
  assert.equal(suggestions(mixed,hidden)[0].Name,'Gloomwood');
- console.log('70 named materials and colors, category filters, custom precedence and mixed suggestions passed');
+ console.log('72 named materials and colors, category filters, custom precedence and mixed suggestions passed');
  loadSaved(data);
  const before=JSON.stringify(rules);
  $('newTemplate').onclick();$('templateName').value='Midnight';
  $('templateBg').checked=true;$('templateColor').value='#ffeeee';$('templatePlus').onclick();
- $('updateTemplate').onclick();assert.equal(templates().length,93);
+ $('updateTemplate').onclick();assert.equal(templates().length,95);
  assert.equal(custom[0].Colors.length,4);
  openTemplate(templates().find(p=>p.Name==='Midnight'));$('templateName').value='Twilight';$('updateTemplate').onclick();
  assert.equal(custom[0].Name,'Twilight');
- openTemplate(templates()[0]);$('deleteTemplate').onclick();assert.equal(templates().length,92);
+ openTemplate(templates()[0]);$('deleteTemplate').onclick();assert.equal(templates().length,94);
  openTemplate(templates().find(p=>p.Name==='Fire'));swatches=['#abcdab'];$('updateTemplate').onclick();
- assert.equal(templates().length,92);assert.equal(templates().find(p=>p.Name==='Fire').Colors[0],'#abcdab');
+ assert.equal(templates().length,94);assert.equal(templates().find(p=>p.Name==='Fire').Colors[0],'#abcdab');
  await save('save');loadSaved(disk);
- assert.equal(templates().length,92);assert.equal(custom[0].Background,'#ffeeee');
+ assert.equal(templates().length,94);assert.equal(custom[0].Background,'#ffeeee');
  assert.equal(JSON.stringify(rules),before);
  openTemplate(templates().find(p=>p.Name==='Twilight'));$('deleteTemplate').onclick();
- $('restoreTemplates').onclick();assert.equal(templates().length,92);
+ $('restoreTemplates').onclick();assert.equal(templates().length,94);
  assert.equal(templates().find(p=>p.Name==='Fire').Colors[0],'#abcdab');
  assert.equal(JSON.stringify(rules),before);
  const cookie=templates().find(p=>p.Name==='Cookies & Cream');
@@ -94,5 +94,5 @@ eval(script+`
  assert(!rules[1].Sharp&&templates().find(p=>p.Name==='Glacier').Sharp);
  assert(!valid({...rules[1],Sharp:'false'}));
  assert(!checkNames([{...cookie,Sharp:1}]));
- console.log('92 templates, create, rename, backing, edit, delete, restore, reload and item preservation passed');
+ console.log('94 templates, create, rename, backing, edit, delete, restore, reload and item preservation passed');
 })()`);
