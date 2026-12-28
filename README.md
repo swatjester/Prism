@@ -91,18 +91,21 @@ Expand **Gradient templates**. Click a colored name to copy its palette into the
 
 Check **Sharp transitions** to switch directly between color stops. Leave it off for smooth blends. You can also change this setting on a single item. **Cookies & Cream** uses sharp transitions and a gray background to keep the black and white letters readable. **Cocoa & Cream** blends warm browns into ivory on your usual background.
 
-Prism includes **73 built-in templates**. Choose **All templates**, a material category, or **Custom** to narrow the list. The category filter leaves your inventory and selected rule unchanged.
+Prism includes **92 built-in templates**. Choose **All templates**, a material category, or **Custom** to narrow the list. The category filter leaves your inventory and selected rule unchanged.
 
-[Preview all 49 new gradients on sample items](docs/materials.png)
+![Sample item gradients for metals, stones, fabrics, woods and colors](docs/Prism-0.9.10.png)
 
-| Category | New templates |
+[Preview the original 49 material gradients on sample items](docs/materials.png)
+
+| Category | Templates |
 | --- | --- |
-| Metals | Audrualm, Blackened Steel, Blued Steel, Cambrinth, Damite, Darkstone, Diacan, Glaes, Haralun, Icesteel, Ilmenite, Indurium, Ka'hurst, Kertig, Lumium, Moonsilver, Niniam, Orichalcum, Silversteel, Songsteel, Telothian, Tyrium, Vardite |
+| Colors | Ivory, Mist Grey, Katamba-black, Xibar-blue, Yavash-red |
+| Metals | Audrualm, Blackened Steel, Blued Steel, Brass, Bronze, Cambrinth, Copper, Damite, Darkstone, Diacan, Glaes, Gold, Haralun, Icesteel, Ilmenite, Indurium, Ka'hurst, Kertig, Lumium, Moonsilver, Niniam, Orichalcum, Palladium, Platinum, Rose Gold, Silver, Silversteel, Songsteel, Telothian, Tyrium, Vardite, White Gold |
 | Woods | Bloodwood, Ebonwood, Gloomwood, Ironwood, Mistwood, Osage, Silverwillow, Spiritwood |
-| Gems | Fire Opal, Grazhite, Katambite, Lightning Amethyst, Penhetite, Shadow Emerald, Star Sapphire, Sunstone, Xibarite, Xibaryl, Yavasite |
-| Fabrics | Dreamweave, Elven Wool, Faeweave, Firesilk, Spidersilk, Steelsilk, Watersilk |
+| Gems | Amethyst, Emerald, Fire Opal, Grazhite, Howlite, Jadeite, Katambite, Kyanite, Lightning Amethyst, Moonstone, Pearl, Penhetite, Ruby, Shadow Emerald, Star Sapphire, Sunstone, Xibarite, Xibaryl, Yavasite |
+| Fabrics | Dreamweave, Elven Wool, Faeweave, Farandine, Firesilk, Lotusweave, Nightsilk, Spidersilk, Steelsilk, Watersilk |
 
-Metals also includes Gold and Silver. Gems also includes Amethyst, Emerald, Pearl and Ruby. Xibaryl is a banded stone grouped with Gems for browsing. Xibarite has its own blue-to-white gradient. The palettes are artistic interpretations, especially Songsteel, Silverwillow and dyed fabrics. Colors stay fixed as game conditions change.
+Mist Grey matches mist or misty with grey or gray. The three moon colors, White Gold and Rose Gold accept spaces or hyphens. Plain Gold appears separately when another gold detail is mentioned. Xibaryl is a banded stone grouped with Gems for browsing. Xibarite has its own blue-to-white gradient. The palettes are artistic interpretations, especially Songsteel, Silverwillow and dyed fabrics. Colors stay fixed as game conditions change.
 
 Editing or deleting a template leaves existing item colors intact. Select the updated template again to change an existing rule. **Restore missing presets** brings back deleted built-ins.
 

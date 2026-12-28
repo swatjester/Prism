@@ -19,7 +19,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 #suggestions:not(:empty){margin:10px 0;color:#bbc6dc;font-size:13px}
 #suggestions button{font-weight:600;padding:5px 9px}#family{width:auto;max-width:100%}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.9 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.10 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -29,7 +29,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <label>Brief list<input id=shortList style="width:100%" placeholder="In the container you see…"></label>
 <label>Rummage list<input id=longList style="width:100%" placeholder="You rummage through the container and see…"></label>
 <button id=pair>Review pairs</button><hr><details open><summary>Gradient templates · <span id=templateCount></span></summary>
-<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
+<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
 <div id=extras></div></details>
 <dialog id=templateDialog aria-label="Edit gradient template">
 <h2>Gradient template</h2><input id=templateName placeholder="Template name" aria-label="Template name" maxlength=48>
@@ -76,7 +76,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <footer>Save GeniePrism.json in your Windows user folder. Run /prism check before /prism apply.</footer>
 <script>
 const $=id=>document.getElementById(id),decode=s=>s.startsWith('__')?'':new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
-const old=decode('__OLD__'),pal={Daffodil:['#FFFF31'],Fire:['#FF412B','#FFAE23','#FFF38C','#FFAE23','#FF412B'],Bloom:['#A45AFF','#E9B1FF','#FFF1FF','#E9B1FF','#A45AFF'],Ice:['#70B4FF','#ECFFFF','#70B4FF'],Emerald:['#52D096','#C0FF95','#52D096'],Ruby:['#EF4058','#FFAAAA','#EF4058'],Silver:['#8FABC9','#FFFFFF','#8FABC9'],Gold:['#FFAC29','#FFF4AC','#FFAC29'],Shadow:['#867598','#D9C9FF','#867598']};
+const old=decode('__OLD__'),pal={Daffodil:['#FFFF31'],Fire:['#FF412B','#FFAE23','#FFF38C','#FFAE23','#FF412B'],Bloom:['#A45AFF','#E9B1FF','#FFF1FF','#E9B1FF','#A45AFF'],Ice:['#70B4FF','#ECFFFF','#70B4FF'],Emerald:['#52D096','#C0FF95','#52D096'],Ruby:['#EF4058','#FFAAAA','#EF4058'],Shadow:['#867598','#D9C9FF','#867598']};
 Object.assign(pal,{
  'Pearl':['#91A6BA','#D4E3F0','#FFFFFF','#D4E3F0','#91A6BA'],
  'Smoke':['#85838E','#C9C8CE','#9899A3','#C9C8CE','#85838E'],
@@ -96,7 +96,23 @@ Object.assign(pal,{
 });
 
 const materials={
+ Colors:{
+  "Ivory":["#D1B788","#F8E4BC","#FFFBE9","#FFF1D2","#DCBF94"],
+  "Mist Grey":["#85969E","#AFBFC3","#DBE4E2","#BCCAD0","#93A4AF"],
+  "Katamba-black":["#080811","#302C40","#484356","#272637","#07070B"],
+  "Xibar-blue":["#4182F7","#52BEFF","#C2EFFF","#64ADFF","#5269ED"],
+  "Yavash-red":["#D63852","#FF5342","#FF9979","#FF4341","#E33354"]
+ },
  Metals:{
+  "Palladium":["#819C9E","#BCD2D0","#F6FFFF","#CCE2DF","#8AA7AD"],
+  "Platinum":["#ABA7C2", "#D8D8ED", "#FFFFFF", "#EDEBF7", "#B8B6CD"],
+  "Silver":["#859FBE", "#D0E7FF", "#FFFFFF", "#ADC8E4", "#91ADCB"],
+  "White Gold":["#BBAE99", "#F6EACC", "#FFFFF8", "#EBE5D6", "#D1BE9B"],
+  "Gold":["#D99217", "#FFC431", "#FFF3A5", "#FFD343", "#E9A529"],
+  "Rose Gold":["#CC776B", "#FFA78F", "#FFDFCE", "#F5A59C", "#DA817F"],
+  "Brass":["#A79842", "#DBC456", "#FFF2A3", "#E3CA68", "#AB923C"],
+  "Bronze":["#A77040", "#CC8F4E", "#EEBE78", "#D79E60", "#AC7444"],
+  "Copper":["#BE643C", "#EF8A4B", "#FFC697", "#EC8654", "#CD6339"],
   "Audrualm":["#7691AE", "#94AEC7", "#B7D7EB", "#A8C1D2", "#829EB9"],
   "Blackened Steel":["#7A808B", "#989EA6", "#AEB6BF", "#818991", "#777D85"],
   "Blued Steel":["#638ACB", "#819BE0", "#B6CFF2", "#718CC4", "#597EDA"],
@@ -132,6 +148,10 @@ const materials={
   "Spiritwood":["#D6D5C5", "#FFFFFB", "#EBEAE0", "#FFFFFF", "#CBC9C2"],
  },
  Gems:{
+  "Howlite":["#E9E7DF","#A1A9B5","#FAFBF6","#9BA2AC","#E7E7DF"],
+  "Kyanite":["#4A73DB", "#69B9FF", "#C4ECFF", "#638FEE", "#5468CC"],
+  "Jadeite":["#2FAD80", "#66E0A9", "#C3FFDE", "#70D3A7", "#419D83"],
+  "Moonstone":["#A6A8CF", "#D1E5FF", "#FFF9EF", "#B8ECFF", "#CDB6F6"],
   "Fire Opal":["#FF6446", "#FFAC36", "#FFDA6A", "#77E89A", "#FFB238", "#FF6045"],
   "Grazhite":["#909399", "#B0B3B8", "#858993", "#CBCED2", "#FAFAFA"],
   "Katambite":["#211709", "#47340A", "#705000", "#47340A", "#17110A"],
@@ -145,6 +165,9 @@ const materials={
   "Yavasite":["#B96649", "#D74E3B", "#FF3633", "#FF7B51", "#FF3030"],
  },
  Fabrics:{
+  "Nightsilk":["#6464B3","#9086CD","#BDC5F7","#807BBE","#6369A1"],
+  "Lotusweave":["#D4779C","#FFB4C6","#FFF1D9","#B8E8BF","#6DC5AE"],
+  "Farandine":["#B584A5", "#E4AAC0", "#F5D0BE", "#E0A4B6", "#C58DB7"],
   "Dreamweave":["#9257DE", "#B57FF2", "#E6BCFA", "#AB6AE6", "#9557E0"],
   "Elven Wool":["#BFAD92", "#ECD8B6", "#FFF2DA", "#E0C9AD", "#CAB39B"],
   "Faeweave":["#83EACB", "#BCF7FD", "#F8CDFF", "#FFE7A5", "#A5F1D6"],
@@ -154,8 +177,8 @@ const materials={
   "Watersilk":["#4199B7", "#5EDBC8", "#D6FAFC", "#77D1EF", "#54B6CC", "#71DAD7"],
  },
 };
-const backgrounds={"Damite": "#C3BFB9", "Haralun": "#A1AAB6", "Darkstone": "#C5AB91", "Penhetite": "#D3BCA3", "Ka'hurst": "#B6F3CD", "Diacan": "#B5CBD9", "Ebonwood": "#D3BFA6", "Katambite": "#FFDB74", "Black ink": "#F4F1E8", "Cookies & Cream": "#79746F"};
-const materialNames=new Map([['silver','Metals'],['gold','Metals'],['ruby','Gems'],['emerald','Gems'],['amethyst','Gems'],['pearl','Gems']]);
+const backgrounds={"Katamba-black":"#CDC9DE","Damite": "#C3BFB9", "Haralun": "#A1AAB6", "Darkstone": "#C5AB91", "Penhetite": "#D3BCA3", "Ka'hurst": "#B6F3CD", "Diacan": "#B5CBD9", "Ebonwood": "#D3BFA6", "Katambite": "#FFDB74", "Black ink": "#F4F1E8", "Cookies & Cream": "#79746F"};
+const materialNames=new Map([['ruby','Gems'],['emerald','Gems'],['amethyst','Gems'],['pearl','Gems']]);
 for(const [family,entries] of Object.entries(materials)){
  Object.assign(pal,entries);
  for(const name of Object.keys(entries))materialNames.set(name.toLowerCase(),family);
@@ -282,14 +305,16 @@ function category(text,nested=false){
  for(const k of ['ammo','armor','weapons'])if(categories[k].test(head))return k;
  return '';
 }
-const hints={Fire:/\b(fiery|flaming|orange|ember)\b/i,Bloom:/\b(purple|violet|amethyst|lavender)\b/i,Ice:/\b(blue|azure|sapphire|icy|cyan)\b/i,Emerald:/\b(green|emerald|jade)\b/i,Ruby:/\b(red|crimson|scarlet|ruby)\b/i,Silver:/\b(white|silver|silvery|platinum)\b/i,Gold:/\b(gold|golden|amber)\b/i,Shadow:/\b(black|shadowy|ebony|onyx)\b/i,Daffodil:/\byellow\b/i};
+const hints={Fire:/\b(fiery|flaming|orange|ember)\b/i,Bloom:/\b(purple|violet|amethyst|lavender)\b/i,Ice:/\b(blue|azure|sapphire|icy|cyan)\b/i,Emerald:/\b(green|emerald|jade)\b/i,Ruby:/\b(red|crimson|scarlet|ruby)\b/i,Silver:/\b(white|silver|silvery)\b/i,Gold:/\b(gold|golden|amber)\b/i,Shadow:/\b(black|shadowy|ebony|onyx)\b/i,Daffodil:/\byellow\b/i};
 // The first material mentioned wins. Keep other names as selectable alternatives.
 const matchMaterials=Object.entries(materials).flatMap(([family,group])=>Object.keys(group).map(name=>{
- const pattern=name.replaceAll(' ','[ -]+').replaceAll("'", "['’‘ʼ]");
+ const pattern=name==='Mist Grey'?'misty?[ -]+gr[ae]y':name.replace(/[ -]/g,'[ -]+').replaceAll("'", "['’‘ʼ]");
  return [name,new RegExp('\\b'+pattern+(family==='Gems'?'s?':'')+'\\b','i')];
 }));
 function materialHits(text){
- return matchMaterials.map(([name,re])=>[name,text.search(re)]).filter(([,i])=>i>=0)
+ // Skip the gold inside an alloy name while retaining a separate gold accent.
+ const plain=text.replace(/\b(?:rose|white)[ -]+gold\b/gi,m=>' '.repeat(m.length));
+ return matchMaterials.map(([name,re])=>[name,(name==='Gold'?plain:text).search(re)]).filter(([,i])=>i>=0)
   .sort((a,b)=>a[1]-b[1]||b[0].length-a[0].length).map(([name])=>name);
 }
 const genericHint=text=>Object.keys(hints).find(k=>hints[k].test(text));
