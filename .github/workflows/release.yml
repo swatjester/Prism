@@ -52,9 +52,12 @@ jobs:
         with:
           name: checksum-probe
           path: ${{ runner.temp }}/probe
+          skip-decompress: true
       - name: Check downloaded checksum
         if: github.event_name == 'push'
-        run: sha256sum -c "$RUNNER_TEMP/probe/Prism.dll.sha256"
+        run: |
+          unzip -p "$RUNNER_TEMP"/probe/* Prism.dll.sha256 > "$RUNNER_TEMP/downloaded.sha256"
+          sha256sum -c "$RUNNER_TEMP/downloaded.sha256"
       - name: Verify candidate
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -88,6 +91,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: verified
+          path: ${{ runner.temp }}/verified
+          skip-decompress: true
+      - name: Extract verified release files
+        run: unzip "$RUNNER_TEMP"/verified/* Prism.dll Prism.dll.sha256 'releases/*.md'
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
