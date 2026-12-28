@@ -52,6 +52,12 @@ To load your saved colors automatically, close the editor and enter `/prism auto
 
 **Catalog lookup** reads your Inventory View scan. If the list is empty, use **Load XML** to select `InventoryView.xml` from your Genie data folder. Search by description or container. Filter by character, Weapons, Armor, Ammo, Containers or Color suggestions. Categories are estimated from item names and nesting. Try **All items** if an item is missing.
 
+**New rule windows** sets the default for Catalog lookup and **New rule**. It starts at **Game + Room + Inventory**. Choose another combination and click **Save** to remember it. For a one-off exception, change the windows on the individual rule. Existing rules keep their windows.
+
+To change several rules, click **Edit windows…**. Choose their current windows and the replacement, then filter by full or brief name. Check individual items or select all visible results. Changing the filter clears the selection. Click **Update** to change the selected rules together. **Undo** reverses the entire batch. Save, run `/prism check`, then `/prism apply` after a successful check.
+
+![Three of four Inventory rules selected for Game, Room and Inventory](docs/windows.png)
+
 Duplicate rows can represent different characters or containers. The character filter only narrows the list. Rules match text across characters. Colored entries reflect your draft. **Suggested** means a palette is available for that item.
 
 ### Material suggestions

@@ -27,6 +27,7 @@ rows=examples.map(([text,type])=>({text,type,path:'',name:'A',key:suggest(text)}
 $('filter').value='weapons';$('search').value='silver';list();
 assert.equal($('matches').textContent,'1 found');
 $('items').children[0].onclick();assert.equal($('phrase').value,'a silver sword');
+assert.equal($('scope').value,'main,room,backpack');
 assert.equal(rules.length,0);
 $('commit').onclick();assert.equal(rules.length,1);
 $('shortList').value='In a bag you see a silver sword.';

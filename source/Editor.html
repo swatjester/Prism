@@ -47,8 +47,16 @@ button:disabled{opacity:.52;cursor:default}
 #templateDialog .row{flex-wrap:wrap}
 #newRule,#duplicateRule{margin-top:8px}
 @media(max-width:550px){#historyBar{font-size:13px;flex-wrap:wrap}#historyBar button{padding:5px}#saveState{max-width:42%}}
+#defaultWindow{max-width:100%}
+#bulkDialog{width:min(555px,95vw)}
+#bulkDialog select,#bulkQuery{width:100%;margin:5px 0 10px}
+#bulkList{margin:12px 0;max-height:35vh;overflow:auto;overscroll-behavior:contain}
+#bulkList label{display:flex;gap:8px;padding:9px 6px;overflow-wrap:anywhere;align-items:baseline;border-bottom:1px solid #333b50;cursor:pointer}
+#bulkList label:hover{background:#252d41}
+#bulkList input{accent-color:#bb9cff}
+#bulkOpen{margin-top:8px}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.11 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.12 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -68,6 +76,7 @@ button:disabled{opacity:.52;cursor:default}
 <div class=row><button id=templatePlus>+ Stop</button><button id=templateMinus>− Stop</button>
 <label><input type=checkbox id=templateBg> Background</label><input id=templateColor aria-label="Background" type=color></div>
 <label><input type=checkbox id=templateSharp> Sharp transitions</label><p id=templateError role=status></p><div class=row><button id=duplicateTemplate>Duplicate</button><button id=deleteTemplate>Delete</button><button id=cancelTemplate>Cancel</button><button class=primary id=updateTemplate>Save template</button></div></dialog><hr><div class=row><h2>Catalog lookup</h2><label class=file>Load XML<input hidden type=file id=file accept=".xml"></label></div>
+<label class=row>New rule windows <select id=defaultWindow></select></label>
 <p id=status></p><select id=who><option value="">All characters</option></select>
 <input id=search placeholder="Search descriptions or containers" aria-label="Search catalog">
 <div class=row><select id=filter aria-label="Category"><option value=all>All items</option><option value=weapons>Weapons</option><option value=armor>Armor</option><option value=ammo>Ammo</option><option value=containers>Containers</option><option value=suggest>Color suggestions</option></select><small id=matches></small></div>
@@ -92,6 +101,16 @@ button:disabled{opacity:.52;cursor:default}
 <div class=row><label>Gradient quality <select id=quality><option value=8>Performance · 8</option><option value=16 selected>Balanced · 16</option><option value=32>High · 32</option><option value=0>Ultra · per letter</option></select></label>
 <label>Apply limit <input id=limit type=number min=1 max=4096 step=1 value=2048 required></label><button id=defaultLimit>Use default (2,048)</button></div>
 <p id=count style="float:none;font-weight:bold"></p><p id=budget role=status></p><input type=search id=ruleSearch placeholder="Find a rule by full or brief name" aria-label="Search draft rules"><p id=ruleEmpty hidden>No matching rules</p><div id=rules></div><button id=newRule>New rule</button> <button id=duplicateRule>Duplicate rule</button>
+<button id=bulkOpen>Edit windows…</button>
+<dialog id=bulkDialog aria-labelledby=bulkHeading>
+<h2 id=bulkHeading>Edit rule windows</h2>
+<label>Currently shown in<select id=bulkFrom></select></label>
+<label>Change selected rules to<select id=bulkTo></select></label>
+<input type=search id=bulkQuery aria-label="Filter rules by name" placeholder="Filter by full or brief name">
+<div class=row><button id=bulkAll>Select all</button><button id=bulkNone>Clear selection</button></div>
+<div id=bulkList></div>
+<div class=row style="justify-content:flex-end"><button id=bulkCancel>Cancel</button><button id=bulkApply class=primary>Update rules</button></div>
+</dialog>
 <hr><h2>Selected rule</h2>
 <div class=row><select id=scope aria-label="Window"></select><select id=preset hidden></select>
 <div id=pickerWrap><input id=picker role=combobox aria-label="Search gradients" placeholder="Search gradients…" aria-expanded=false aria-autocomplete=list aria-controls=pickerMenu autocomplete=off spellcheck=false>
@@ -542,7 +561,84 @@ function selectScope(w){
  if(![...$('scope').options].some(o=>o.value===w))$('scope').add(new Option(scopeName(w),w));
  $('scope').value=w;
 }
-for(const w of ['*','main,room,backpack','main,room','main,backpack','room,backpack','main','room','backpack'])selectScope(w);
+const standardWindows='main,room,backpack';
+const windowSets=[standardWindows,'main,room','main,backpack','room,backpack','main','room','backpack','*'];
+function canonicalWindows(w){
+ if(!validScope(w))throw Error('Invalid window selection.');
+ return w==='*'?w:Object.keys(windowsById).filter(k=>w.split(',').includes(k)).join(',');
+}
+for(const w of windowSets){
+ selectScope(w);
+ for(const id of ['defaultWindow','bulkTo'])$(id).add(new Option(scopeName(w),w));
+}
+let newWindow=standardWindows;
+function setWindowDefault(w){
+ newWindow=canonicalWindows(w);
+ $('defaultWindow').value=newWindow;
+}
+setWindowDefault(standardWindows);
+$('defaultWindow').onchange=()=>{
+ const follow=index<0&&$('scope').value===newWindow;
+ setWindowDefault($('defaultWindow').value);
+ if(follow){selectScope(newWindow);preview()}
+};
+function scopeMatches(from,query){
+ const q=findKey(query);
+ return rules.flatMap((r,i)=>canonicalWindows(r.Window)===from&&
+   [r.Text,r.Brief||''].some(s=>findKey(s).includes(q))?[i]:[]);
+}
+function changeWindows(ids,from,to){
+ if(dirty||locked||busy||!windowSets.includes(to)||from===to||!ids.length||
+    ids.some(i=>!rules[i]||canonicalWindows(rules[i].Window)!==from))return false;
+ const selected=new Set(ids);
+ rules=rules.map((r,i)=>selected.has(i)?{...r,Window:to}:r);
+ if(selected.has(index))selectScope(to);
+ draw();preview();
+ return true;
+}
+function bulkCount(){
+ const n=$('bulkList').querySelectorAll('input:checked').length;
+ $('bulkApply').textContent='Update '+n+' rule'+(n===1?'':'s');
+ $('bulkApply').disabled=!n||$('bulkFrom').value===$('bulkTo').value||busy;
+}
+function listWindows(){
+ const ids=scopeMatches($('bulkFrom').value,$('bulkQuery').value);
+ const list=$('bulkList');list.replaceChildren();
+ for(const i of ids){
+  const r=rules[i],row=document.createElement('label'),box=document.createElement('input');
+  box.type='checkbox';box.value=i;box.onchange=bulkCount;
+  row.append(box,r.Text+(r.Brief?' → '+r.Brief:''));list.append(row);
+ }
+ if(!ids.length)list.textContent='No matching rules';
+ $('bulkAll').textContent='Select all ('+ids.length+')';
+ $('bulkAll').disabled=!ids.length;bulkCount();
+}
+$('bulkOpen').onclick=()=>{
+ if(dirty||busy||locked||!rules.length)return;
+ const from=$('bulkFrom');from.replaceChildren();
+ for(const w of windowSets){
+  const n=scopeMatches(w,'').length;
+  if(n)from.add(new Option(scopeName(w)+' ('+n+')',w));
+ }
+ if(rules.some(r=>r.Window==='backpack'))from.value='backpack';
+ $('bulkTo').value=newWindow;
+ $('bulkQuery').value='';listWindows();$('bulkDialog').showModal();
+};
+$('bulkFrom').onchange=$('bulkQuery').oninput=listWindows;
+$('bulkTo').onchange=bulkCount;
+for(const id of ['bulkAll','bulkNone'])$(id).onclick=()=>{
+ for(const box of $('bulkList').querySelectorAll('input'))box.checked=id==='bulkAll';
+ bulkCount();
+};
+$('bulkCancel').onclick=()=>$('bulkDialog').close();
+$('bulkApply').onclick=()=>{
+ const ids=Array.from($('bulkList').querySelectorAll('input:checked'),b=>Number(b.value));
+ const to=$('bulkTo').value;
+ if(!changeWindows(ids,$('bulkFrom').value,to))return;
+ $('bulkDialog').close();capture();
+ msg('Updated '+ids.length+' rule'+(ids.length===1?'':'s')+' to '+scopeName(to)+'. Save to keep changes.');
+};
+
 let catalogLoaded=false;
 let locked=false,baseline=old;let rows=[],rules=[],index=0,colors=[],dirty=false,replacement=-1;
 const msg=s=>$('message').textContent=s;
@@ -603,7 +699,7 @@ function list(reset=true){
  b.append(s);
  b.onclick=()=>{
   if(hits.length)return edit(hits[0],rules[hits[0]],r.text);
-  const p=pick(r);edit(-1,{Text:r.text,Colors:p?.Colors||['#FFFFFF'],...(p?.Sharp?{Sharp:true}:{}),...(p?.Background?{Background:p.Background}:{}),Window:'backpack'},r.text);
+  const p=pick(r);edit(-1,{Text:r.text,Colors:p?.Colors||['#FFFFFF'],...(p?.Sharp?{Sharp:true}:{}),...(p?.Background?{Background:p.Background}:{}),Window:newWindow},r.text);
  };$('items').append(b);
  }if(found.length>200)$('items').append('Showing first 200. Narrow the search.');
  $('items').scrollTop=scroll;
@@ -705,7 +801,7 @@ const cost=a=>a.reduce((v,r)=>{
  let el=document.createElement('div');paint(el,r.Text,r.Colors,'',r.Sharp);
  return v+(r.Brief?cost([{...r,Text:r.Brief,Brief:null}]):0)+new Set(Array.from(el.children,s=>s.style.color)).size;
 },0);
-function edit(i,r=rules[i]||{Text:'',Window:'backpack',Colors:['#FFFFFF']},example=''){
+function edit(i,r=rules[i]||{Text:'',Window:newWindow,Colors:['#FFFFFF']},example=''){
  if(dirty&&!confirm('Discard pending changes to this item?'))return;
  $('allowShort').checked=r.AllowShort===true;$('brief').value=r.Brief||'';index=i;dirty=r!==rules[i]&&!!r.Text;$('forms').checked=r.ArrowForms===true;$('phrase').value=r.Text;selectScope(r.Window);$('whole').checked=r.WholePhrase===true;$('line').value=example;$('sharp').checked=!!r.Sharp;setBg(r.Background);colors=[...r.Colors];$('commit').textContent=i<0?'Add rule':'Update rule';$('duplicateRule').disabled=$('remove').disabled=i<0;draw();stops();preview();
 }
@@ -894,7 +990,8 @@ function readDraft(raw){
  if(!legacy&&'AutoApply' in data&&typeof data.AutoApply!=='boolean')throw Error('AutoApply must be true or false.');
  const combat=data.Combat;
  if(combat!==undefined&&(combat==null||(combat.Scope!==undefined&&!['Phrase','Location','Result'].includes(combat.Scope))||(combat.Gradient!==undefined&&typeof combat.Gradient!=='boolean')||typeof combat?.Enabled!=='boolean'||typeof combat.Numbers!=='boolean'||!Array.isArray(combat.Stops)||combat.Stops.length!==6||!combat.Stops.every(x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x))))throw Error('Invalid combat settings.');
- return {a,g,q,l,hidden,auto:data.AutoApply===true,combat};
+ const defaultWindow=canonicalWindows(data.DefaultWindow===undefined?standardWindows:data.DefaultWindow);
+ return {a,g,q,l,hidden,defaultWindow,auto:data.AutoApply===true,combat};
 }
 function loadSaved(raw=baseline,importing=false){
  let d;
@@ -903,7 +1000,7 @@ function loadSaved(raw=baseline,importing=false){
   locked=true;$('restore').disabled=true;
   return msg('Startup file could not load. '+e.message+' Use Import JSON to recover a copy. The original is protected.');
  }
- const {a,g,q,l,hidden}=d;configureCombat(d.combat);hiddenDefaults=hidden;$('autoApply').checked=d.auto;if(!importing)initialAuto=d.auto;showAuto();
+ const {a,g,q,l,hidden}=d;setWindowDefault(d.defaultWindow);configureCombat(d.combat);hiddenDefaults=hidden;$('autoApply').checked=d.auto;if(!importing)initialAuto=d.auto;showAuto();
  $('quality').value=q;$('limit').value=l;custom=g;palettes();
  $('ruleSearch').value='';rules=a;dirty=false;edit(a.length?0:-1);
  if(locked){baseline='';target=null;locked=false}
@@ -915,7 +1012,7 @@ let target=null,busy=false;
 const undoStack=[],redoStack=[];
 let present,clean,group=null;
 function draftObject(){
- return {Version:rules.some(r=>r.Brief)?8:7,Quality:Number($('quality').value),ApplyLimit:Number($('limit').value),Rules:rules,Gradients:custom,HiddenDefaults:hiddenDefaults,AutoApply:$('autoApply').checked===true,Combat:readCombat()};
+ return {Version:rules.some(r=>r.Brief)?8:7,Quality:Number($('quality').value),DefaultWindow:newWindow,ApplyLimit:Number($('limit').value),Rules:rules,Gradients:custom,HiddenDefaults:hiddenDefaults,AutoApply:$('autoApply').checked===true,Combat:readCombat()};
 }
 function snapshot(){
  const data=JSON.stringify(draftObject());
@@ -927,6 +1024,8 @@ function indicate(){
  const changed=hasChanges(),tag=$('saveState');
  tag.textContent=locked?'File unreadable':busy?'Saving…':dirty?(index<0?'Pending · Add rule':'Pending · Update rule'):changed?'Unsaved changes':baseline?'Saved':'New draft';
  tag.dataset.pending=String(changed||locked);
+ $('bulkOpen').disabled=dirty||busy||locked||!rules.length;
+ $('bulkOpen').title=dirty?'Add or update the current rule first':'Change windows for selected draft rules';
  $('undo').disabled=busy||locked||!undoStack.length;
  $('redo').disabled=busy||locked||!redoStack.length;
 }
@@ -945,12 +1044,12 @@ function capture(groupId=null){
  group=groupId;present=next;indicate();
 }
 function moveHistory(from,to){
- if(busy||locked||!from.length||$('templateDialog').open)return;
+ if(busy||locked||!from.length||($('templateDialog').open||$('bulkDialog').open))return;
  const step=from.pop(),d=JSON.parse(step.data);
  to.push(present);group=null;
  custom=d.Gradients;hiddenDefaults=d.HiddenDefaults;rules=d.Rules;
  $('quality').value=d.Quality;$('limit').value=step.limit;
- $('autoApply').checked=d.AutoApply;showAuto();configureCombat(d.Combat);
+ $('autoApply').checked=d.AutoApply;showAuto();setWindowDefault(d.DefaultWindow);configureCombat(d.Combat);
  dirty=false;palettes();
  edit(step.index,JSON.parse(step.item),step.line);
  dirty=step.dirty;setPreset(step.preset);preview();
@@ -960,13 +1059,13 @@ $('undo').onclick=()=>moveHistory(undoStack,redoStack);
 $('redo').onclick=()=>moveHistory(redoStack,undoStack);
 function observe(e){
  const t=e.target;
- if($('templateDialog').open||[picker,$('ruleSearch'),$('templateSearch'),$('search')].includes(t))return;
+ if(($('templateDialog').open||$('bulkDialog').open)||[picker,$('ruleSearch'),$('templateSearch'),$('search')].includes(t))return;
  if(e.type==='click'&&t.tagName==='INPUT'&&t.type!=='checkbox')return;
  capture(e.type==='input'?t:null);
 }
 for(const type of ['input','change','click'])document.addEventListener?.(type,observe);
 document.addEventListener?.('keydown',e=>{
- if(e.isComposing||$('templateDialog').open)return;
+ if(e.isComposing||($('templateDialog').open||$('bulkDialog').open))return;
  if(e.target===picker&&e.key==='Enter'){capture();return}
  if(!(e.ctrlKey||e.metaKey)||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  const k=e.key.toLowerCase();

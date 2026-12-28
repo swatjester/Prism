@@ -48,7 +48,7 @@ internal static partial class Palette
             // Read only the embedded configuration, never execute the page or parse its catalog.
             using var reader=File.OpenText(path);
             const string prefix="const old=decode('";
-            for(int n=0;n<120&&reader.ReadLine() is string line;n++){
+            for(int n=0;n<256&&reader.ReadLine() is string line;n++){
                 if(!line.StartsWith(prefix,StringComparison.Ordinal))continue;
                 int end=line.IndexOf("'),pal=",StringComparison.Ordinal);
                 if(end<=prefix.Length)return null;
