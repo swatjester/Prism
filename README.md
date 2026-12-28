@@ -92,6 +92,19 @@ Under **Selected rule**, click the gradient picker and type part of a name. Choo
 ![Searching for gold in the gradient picker](docs/picker.png)
 
 Search **Draft** by full or brief item name. The search under **Gradient templates** respects the category filter. The picker always searches all available templates.
+### Managing a large draft
+
+![Favorite templates, compact rules and the sticky edit status](docs/workflow.png)
+
+- **Favorites and Recent**. Click ☆ beside the picker to pin a named gradient. Open the picker without typing to see favorites first, then recent choices. The template category menu includes Favorites and Recent. Recent tracks the last eight distinct picks.
+- **Compact view**. Toggle this beside Draft to show one line per rule. Hover for full text and details. Search still includes brief names.
+- **Duplicate rule**. Copy the selected colors, matching options and window, then enter a unique phrase. The brief name clears to prevent a collision. Choose Add rule to commit the copy.
+- **Duplicate template**. Choose Edit beside a template, then Duplicate. Adjust the proposed name and stops and choose Save template. The original remains available.
+- **Save status**. Pending means the current item still needs Add rule or Update rule. Unsaved changes means the draft differs from the last loaded or verified save. Downloading JSON does not mark it saved.
+- **Undo and Redo**. Up to 50 changes are available in this tab. Use the buttons or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z outside text fields and menus. In a template dialog, save the template into the draft first or cancel. Undo never rewrites a file. Save again to persist the restored draft.
+
+Favorites, recent template IDs and compact view are local browser preferences, independent of the configuration and undo history. They may last only for this tab if local file storage is unavailable. Opening another browser or moving Editor.html can reset them.
+
 
 Expand **Gradient templates**. Click a colored name to copy its palette into the selected rule. Choose **New template** or **Edit** to name a gradient, change its color stops or add a background. Try a light background for black text. Click **Save template**, then **Save** in the main editor.
 

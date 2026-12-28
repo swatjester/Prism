@@ -34,25 +34,40 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 #picker:focus,#ruleSearch:focus,#templateSearch:focus{outline:2px solid #b69aff}
 #ruleEmpty,#templateEmpty{color:#bdc7d9}
 @media(max-width:520px){#pickerWrap{flex-basis:100%}section{min-width:0;padding:13px}}
+
+#historyBar{position:sticky;top:0;z-index:4;display:flex;gap:8px;align-items:center;padding:8px 0;background:#0d1018;border-bottom:1px solid #30384c}
+#historyBar button{padding:6px 10px}
+#saveState{margin-left:auto;color:#8cddc4;font-weight:600}
+#saveState[data-pending=true],#favorite[aria-pressed=true],.starred{color:#ffda88}
+button:disabled{opacity:.52;cursor:default}
+#favorite{font-size:21px;line-height:20px}
+#rules.compact button{padding:5px 9px;margin:2px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px}
+#rules.compact .ruleDetails{display:none}
+#rules .ruleDetails{font-size:13px;color:#aebbd5}
+#templateDialog .row{flex-wrap:wrap}
+#newRule,#duplicateRule{margin-top:8px}
+@media(max-width:550px){#historyBar{font-size:13px;flex-wrap:wrap}#historyBar button{padding:5px}#saveState{max-width:42%}}
 </style>
 <header><h1><b>◈ Prism</b> 0.9.11 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
+<div id=historyBar><button id=undo disabled>↶ Undo</button><button id=redo disabled>↷ Redo</button><span role=status id=saveState></span></div>
+<small hidden id=localOnly>Editor preferences are available for this tab only.</small>
 <p id=destination>Choose a file on first save.</p><div id=message role=status></div>
 <main><section><h2>Brief item names</h2>
 <p>Paste both lists from the same container in the same order.</p>
 <label>Brief list<input id=shortList style="width:100%" placeholder="In the container you see…"></label>
 <label>Rummage list<input id=longList style="width:100%" placeholder="You rummage through the container and see…"></label>
 <button id=pair>Review pairs</button><hr><details open><summary>Gradient templates · <span id=templateCount></span></summary>
-<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Effects</option><option>Runestones</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
+<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Favorites</option><option>Recent</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Effects</option><option>Runestones</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
 <input type=search id=templateSearch placeholder="Search templates in this category" aria-label="Search templates"><p id=templateEmpty hidden>No matching templates</p><div id=extras></div></details>
 <dialog id=templateDialog aria-label="Edit gradient template">
 <h2>Gradient template</h2><input id=templateName placeholder="Template name" aria-label="Template name" maxlength=48>
 <div id=templatePreview></div><div class=row id=templateStops></div>
 <div class=row><button id=templatePlus>+ Stop</button><button id=templateMinus>− Stop</button>
 <label><input type=checkbox id=templateBg> Background</label><input id=templateColor aria-label="Background" type=color></div>
-<label><input type=checkbox id=templateSharp> Sharp transitions</label><p id=templateError role=status></p><div class=row><button id=deleteTemplate>Delete</button><button id=cancelTemplate>Cancel</button><button class=primary id=updateTemplate>Save template</button></div></dialog><hr><div class=row><h2>Catalog lookup</h2><label class=file>Load XML<input hidden type=file id=file accept=".xml"></label></div>
+<label><input type=checkbox id=templateSharp> Sharp transitions</label><p id=templateError role=status></p><div class=row><button id=duplicateTemplate>Duplicate</button><button id=deleteTemplate>Delete</button><button id=cancelTemplate>Cancel</button><button class=primary id=updateTemplate>Save template</button></div></dialog><hr><div class=row><h2>Catalog lookup</h2><label class=file>Load XML<input hidden type=file id=file accept=".xml"></label></div>
 <p id=status></p><select id=who><option value="">All characters</option></select>
 <input id=search placeholder="Search descriptions or containers" aria-label="Search catalog">
 <div class=row><select id=filter aria-label="Category"><option value=all>All items</option><option value=weapons>Weapons</option><option value=armor>Armor</option><option value=ammo>Ammo</option><option value=containers>Containers</option><option value=suggest>Color suggestions</option></select><small id=matches></small></div>
@@ -73,14 +88,14 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <p style="margin-bottom:0">Applies to new hits in Game and Combat. Numbers are display only.</p>
 </details>
 
-<hr><h2>Draft</h2>
+<hr><div class=row style="justify-content:space-between"><h2>Draft</h2><label><input type=checkbox id=compact> Compact view</label></div>
 <div class=row><label>Gradient quality <select id=quality><option value=8>Performance · 8</option><option value=16 selected>Balanced · 16</option><option value=32>High · 32</option><option value=0>Ultra · per letter</option></select></label>
 <label>Apply limit <input id=limit type=number min=1 max=4096 step=1 value=2048 required></label><button id=defaultLimit>Use default (2,048)</button></div>
-<p id=count style="float:none;font-weight:bold"></p><p id=budget role=status></p><input type=search id=ruleSearch placeholder="Find a rule by full or brief name" aria-label="Search draft rules"><p id=ruleEmpty hidden>No matching rules</p><div id=rules></div><button id=newRule>New rule</button>
+<p id=count style="float:none;font-weight:bold"></p><p id=budget role=status></p><input type=search id=ruleSearch placeholder="Find a rule by full or brief name" aria-label="Search draft rules"><p id=ruleEmpty hidden>No matching rules</p><div id=rules></div><button id=newRule>New rule</button> <button id=duplicateRule>Duplicate rule</button>
 <hr><h2>Selected rule</h2>
 <div class=row><select id=scope aria-label="Window"></select><select id=preset hidden></select>
 <div id=pickerWrap><input id=picker role=combobox aria-label="Search gradients" placeholder="Search gradients…" aria-expanded=false aria-autocomplete=list aria-controls=pickerMenu autocomplete=off spellcheck=false>
-<div id=pickerMenu role=listbox aria-label="Gradients" hidden></div></div></div><div id=preview></div><div class=row id=suggestions></div>
+<div id=pickerMenu role=listbox aria-label="Gradients" hidden></div></div><button id=favorite aria-label="Add to favorites">☆</button></div><div id=preview></div><div class=row id=suggestions></div>
 <label>Example line <input id=line placeholder="Blank uses match text"></label>
 <h2>Preview <button type=button class=caution aria-label="Preview limitations" aria-describedby="warning">!<span role=tooltip id=warning>Earlier colors, disabled classes, line breaks and stale rows can change results.</span></button></h2><div id=surfaces></div>
 <label>Exact brief entry, including article<input id=brief maxlength=150 style="width:100%" placeholder="a short description"></label>
@@ -251,9 +266,47 @@ function templates(){
  return [...Object.keys(pal).filter(k=>!hiddenDefaults.includes(k)).map(k=>({Name:k,Colors:pal[k],Background:backgrounds[k]||'',Sharp:k==='Cookies & Cream',id:k})),...custom.map(p=>({...p,id:'user:'+p.Name}))];
 }
 $('family').onchange=palettes;
+const prefKey='Prism.Editor.preferences.1';
+const prefs={stars:[],recent:[],compact:false};
+try{
+ const saved=JSON.parse(window.localStorage.getItem(prefKey)||'{}');
+ for(const k of ['stars','recent'])if(Array.isArray(saved[k]))prefs[k]=saved[k].filter(x=>typeof x==='string');
+ prefs.compact=saved.compact===true;
+}catch{}
+function keepPrefs(){
+ try{window.localStorage.setItem(prefKey,JSON.stringify(prefs))}
+ catch{$('localOnly').hidden=false}
+}
+function favoriteButton(id){
+ const yes=prefs.stars.includes(id),b=$('favorite');
+ b.disabled=!id||id==='Custom';b.textContent=yes?'★':'☆';
+ b.title=b.disabled?'Name and save this gradient first':yes?'Remove from favorites':'Add to favorites';
+ b.setAttribute?.('aria-pressed',String(yes));b.setAttribute?.('aria-label',b.title);
+}
+function toggleStar(id){
+ if(!id||id==='Custom')return;
+ prefs.stars=prefs.stars.includes(id)?prefs.stars.filter(x=>x!==id):[id,...prefs.stars];
+ keepPrefs();favoriteButton($('preset').value);palettes(false);
+}
+$('favorite').onclick=()=>toggleStar($('preset').value);
+function noteUsed(id){
+ prefs.recent=[id,...prefs.recent.filter(x=>x!==id)].slice(0,8);keepPrefs();
+ if($('family').value==='Recent')palettes(false);
+}
+function compact(){
+ $('rules').className=prefs.compact?'compact':'';
+ $('compact').checked=prefs.compact;
+}
+$('compact').onchange=()=>{prefs.compact=$('compact').checked;compact();keepPrefs()};
+compact();
 const findKey=s=>key(s).normalize('NFKD').replace(/[’‘ʼ']/g,'').replace(/[-\s]+/g,' ');
 function matchTemplates(query,pool=templates()){
  const q=findKey(query);
+ if(!q){
+  const order=[...new Set([...prefs.stars,...prefs.recent])];
+  const weight=p=>order.includes(p.id)?order.indexOf(p.id):order.length;
+  return [...pool].sort((a,b)=>weight(a)-weight(b)||a.Name.localeCompare(b.Name));
+ }
  const rank=p=>{const n=findKey(p.Name);return n===q?0:n.startsWith(q)?1:2};
  return pool.filter(p=>findKey(p.Name).includes(q)).sort((a,b)=>rank(a)-rank(b)||Number(b.id.startsWith('user:'))-Number(a.id.startsWith('user:'))||a.Name.localeCompare(b.Name));
 }
@@ -262,7 +315,7 @@ let matches11=[],cursor=-1;
 function setPreset(id){
  $('preset').value=id;
  const option=$('preset').selectedOptions?.[0];
- picker.value=option?.text||id;
+ picker.value=option?.text||id;favoriteButton(id);
 }
 function closePicker(){
  menu.hidden=true;picker.setAttribute?.('aria-expanded','false');
@@ -290,6 +343,8 @@ function searchPresets(q){
   label.textContent=p.Name;
   const category=document.createElement('small');
   category.textContent=p.id.startsWith('user:')?'Custom':materialNames.get(key(p.Name))||'Classic';
+  if(prefs.stars.includes(p.id))label.textContent='★ '+p.Name;
+  else if(prefs.recent.includes(p.id))label.textContent='↺ '+p.Name;
   item.append(chip,label,category);item.onmousedown=e=>e.preventDefault();
   item.onclick=()=>choosePreset(i);menu.append(item);
  });
@@ -322,8 +377,10 @@ function palettes(refresh=true){
  $('extras').replaceChildren();
  const all=templates();
  const family=$('family').value;
+ const order=family==='Favorites'?prefs.stars:family==='Recent'?prefs.recent:null;
+ if(order)all.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
  const query=findKey($('templateSearch').value);
- const visible=p=>findKey(p.Name).includes(query)&&(!family||(family==='Runestones'?runeNames.has(key(p.Name)):family==='Custom'?p.id.startsWith('user:'):materialNames.get(key(p.Name))===family));
+ const visible=p=>findKey(p.Name).includes(query)&&(order?order.includes(p.id):!family||(family==='Runestones'?runeNames.has(key(p.Name)):family==='Custom'?p.id.startsWith('user:'):materialNames.get(key(p.Name))===family));
  $('templateCount').textContent=all.filter(visible).length;
  $('restoreTemplates').disabled=!hiddenDefaults.length;
  for(const p of all){
@@ -338,6 +395,7 @@ function palettes(refresh=true){
   row.append(b,e);$('extras').append(row);
  }
  $('templateEmpty').hidden=all.some(visible);
+ $('templateEmpty').textContent=query?'No matching templates':family==='Favorites'?'Use ☆ beside the gradient picker to add favorites.':family==='Recent'?'Choose a gradient to see it here.':'No matching templates';
  if(refresh)setPreset(all.some(p=>p.id===chosen)?chosen:'Custom');
  if(refresh&&rows.length)list(false);
  showSuggestions($('phrase').value);
@@ -356,12 +414,21 @@ function templateStops(){
  templatePreview();
 }
 function openTemplate(p){
- $('templateSharp').checked=!!p?.Sharp;editing=p;swatches=p?[...p.Colors]:['#86B7FF','#FFFFFF','#86B7FF'];
+ $('duplicateTemplate').hidden=!p; $('templateSharp').checked=!!p?.Sharp;editing=p;swatches=p?[...p.Colors]:['#86B7FF','#FFFFFF','#86B7FF'];
  $('templateName').value=p?.Name||'';$('templateError').textContent='';
  $('templateBg').checked=!!p?.Background;$('templateColor').value=p?.Background||'#F4F1E8';
  $('templateColor').disabled=!p?.Background;$('deleteTemplate').hidden=!p;
  templateStops();$('templateDialog').showModal();
 }
+$('duplicateTemplate').onclick=()=>{
+ const base=$('templateName').value.trim()||'Gradient';
+ let name,i=1;
+ do{const suffix=' copy'+(i===1?'':' '+i);name=base.slice(0,48-suffix.length)+suffix;i++}
+ while(templates().some(t=>key(t.Name)===key(name)));
+ editing=null;$('templateName').value=name;$('templateError').textContent='';
+ $('duplicateTemplate').hidden=$('deleteTemplate').hidden=true;templatePreview();
+ $('templateName').select();
+};
 $('newTemplate').onclick=()=>openTemplate(null);
 $('templatePlus').onclick=()=>{if(swatches.length<10)swatches.push(swatches.at(-1));templateStops()};
 $('templateMinus').onclick=()=>{if(swatches.length>1)swatches.pop();templateStops()};
@@ -624,7 +691,7 @@ function filterDraft(){
 }
 $('ruleSearch').oninput=filterDraft;
 function draw(){
- $('rules').replaceChildren();rules.forEach((r,i)=>{let b=document.createElement('button');paint(b,r.Text,r.Colors,r.Background,r.Sharp);if(r.Brief){b.append(r.AllowShort?' → manual · ':' → ');let v=document.createElement('span');paint(v,r.Brief,r.Colors,r.Background,r.Sharp);b.append(v)}const n=cost([r]);b.append(' · '+n+(n===1?' highlight · ':' highlights · ')+scopeName(r.Window)+' · '+catalogLabel(r));if(i===index)b.className='selected';b.onclick=()=>edit(i);$('rules').append(b)});
+ $('rules').replaceChildren();rules.forEach((r,i)=>{let b=document.createElement('button');paint(b,r.Text,r.Colors,r.Background,r.Sharp);if(r.Brief){b.append(r.AllowShort?' → manual · ':' → ');let v=document.createElement('span');paint(v,r.Brief,r.Colors,r.Background,r.Sharp);b.append(v)}const n=cost([r]),detail=document.createElement('span');detail.className='ruleDetails';detail.textContent=' · '+n+(n===1?' highlight · ':' highlights · ')+scopeName(r.Window)+' · '+catalogLabel(r);b.append(detail);b.title=r.Text+detail.textContent;if(i===index)b.className='selected';b.onclick=()=>edit(i);$('rules').append(b)});
  if(rows.length)list(false);
  filterDraft();budget();
 }
@@ -640,7 +707,7 @@ const cost=a=>a.reduce((v,r)=>{
 },0);
 function edit(i,r=rules[i]||{Text:'',Window:'backpack',Colors:['#FFFFFF']},example=''){
  if(dirty&&!confirm('Discard pending changes to this item?'))return;
- $('allowShort').checked=r.AllowShort===true;$('brief').value=r.Brief||'';index=i;dirty=r!==rules[i]&&!!r.Text;$('forms').checked=r.ArrowForms===true;$('phrase').value=r.Text;selectScope(r.Window);$('whole').checked=r.WholePhrase===true;$('line').value=example;$('sharp').checked=!!r.Sharp;setBg(r.Background);colors=[...r.Colors];$('commit').textContent=i<0?'Add rule':'Update rule';$('remove').disabled=i<0;draw();stops();preview();
+ $('allowShort').checked=r.AllowShort===true;$('brief').value=r.Brief||'';index=i;dirty=r!==rules[i]&&!!r.Text;$('forms').checked=r.ArrowForms===true;$('phrase').value=r.Text;selectScope(r.Window);$('whole').checked=r.WholePhrase===true;$('line').value=example;$('sharp').checked=!!r.Sharp;setBg(r.Background);colors=[...r.Colors];$('commit').textContent=i<0?'Add rule':'Update rule';$('duplicateRule').disabled=$('remove').disabled=i<0;draw();stops();preview();
 }
 function matcher(r){
  if(!valid(r))return null;
@@ -684,6 +751,13 @@ function preview(){
  $('hint').textContent=(dirty?'Commit this edit before saving. ':'')+catalogLabel(r)+'. '+(!re?'Check word boundaries and arrow options. ':'');
 }
 $('line').oninput=preview;
+$('duplicateRule').onclick=()=>{
+ if(index<0)return;
+ const copy={Text:$('phrase').value,Colors:[...colors],Window:$('scope').value,WholePhrase:$('whole').checked,ArrowForms:$('forms').checked,Sharp:$('sharp').checked,Background:bg()};
+ if(dirty&&!confirm('Use pending edits for a new rule and leave the original unchanged?'))return;
+ dirty=false;edit(-1,copy);dirty=true;preview();
+ $('phrase').select();$('phrase').focus();msg('Enter a unique phrase. The brief name was cleared to avoid a conflict.');
+};
 $('newRule').onclick=()=>edit(-1);
 function stops(){
  const saved=templates().find(p=>!!p.Sharp===!!$('sharp').checked&&p.Colors.join().toLowerCase()===colors.join().toLowerCase()&&p.Background.toLowerCase()===bg().toLowerCase());
@@ -696,7 +770,7 @@ $('preset').onchange=()=>{
  if(!p)return;
  colors=[...p.Colors];$('sharp').checked=!!p.Sharp;
  setBg(p.Background);
- dirty=true;stops();setPreset(k);preview();
+ noteUsed(k);dirty=true;stops();setPreset(k);preview();
 };
 $('sharp').onchange=$('useBg').onchange=$('backing').oninput=()=>{
  $('backing').disabled=!$('useBg').checked;dirty=true;stops();preview();
@@ -782,7 +856,7 @@ function showAuto(){
 }
 $('autoApply').onchange=showAuto;
 if(window.addEventListener)window.addEventListener('beforeunload',e=>{
- if(!locked&&$('autoApply').checked!==initialAuto){e.preventDefault();e.returnValue=true}
+ if(!locked&&(busy||hasChanges())){e.preventDefault();e.returnValue=true}
 });
 $('limit').oninput=budget;
 $("defaultLimit").onclick=()=>{$("limit").value=2048;budget();msg("Apply limit set to 2,048 in this draft. Save to keep it.")};
@@ -833,9 +907,72 @@ function loadSaved(raw=baseline,importing=false){
  $('quality').value=q;$('limit').value=l;custom=g;palettes();
  $('ruleSearch').value='';rules=a;dirty=false;edit(a.length?0:-1);
  if(locked){baseline='';target=null;locked=false}
+ if(present)capture();
  msg((importing?'Imported ':'Loaded ')+a.length+' items and '+g.length+' named gradients.');
 }
 let target=null,busy=false;
+// UI history has no file handles. Saving moves the clean marker only.
+const undoStack=[],redoStack=[];
+let present,clean,group=null;
+function draftObject(){
+ return {Version:rules.some(r=>r.Brief)?8:7,Quality:Number($('quality').value),ApplyLimit:Number($('limit').value),Rules:rules,Gradients:custom,HiddenDefaults:hiddenDefaults,AutoApply:$('autoApply').checked===true,Combat:readCombat()};
+}
+function snapshot(){
+ const data=JSON.stringify(draftObject());
+ const item=JSON.stringify({Text:$('phrase').value,Window:$('scope').value,Colors:colors,Brief:$('brief').value,AllowShort:$('allowShort').checked,Sharp:$('sharp').checked,WholePhrase:$('whole').checked,ArrowForms:$('forms').checked,Background:bg()});
+ return {data,item,index,dirty,limit:$('limit').value,line:$('line').value,preset:$('preset').value};
+}
+function hasChanges(){return dirty||JSON.stringify(draftObject())!==clean}
+function indicate(){
+ const changed=hasChanges(),tag=$('saveState');
+ tag.textContent=locked?'File unreadable':busy?'Saving…':dirty?(index<0?'Pending · Add rule':'Pending · Update rule'):changed?'Unsaved changes':baseline?'Saved':'New draft';
+ tag.dataset.pending=String(changed||locked);
+ $('undo').disabled=busy||locked||!undoStack.length;
+ $('redo').disabled=busy||locked||!redoStack.length;
+}
+function capture(groupId=null){
+ if(!present||locked)return;
+ const next=snapshot();
+ const changed=next.data!==present.data||next.limit!==present.limit||next.dirty!==present.dirty||
+  (next.dirty&&(next.item!==present.item||next.index!==present.index));
+ if(changed){
+  if(!groupId||group!==groupId){
+   undoStack.push(present);
+   if(undoStack.length>50)undoStack.shift();
+  }
+  redoStack.length=0;
+ }
+ group=groupId;present=next;indicate();
+}
+function moveHistory(from,to){
+ if(busy||locked||!from.length||$('templateDialog').open)return;
+ const step=from.pop(),d=JSON.parse(step.data);
+ to.push(present);group=null;
+ custom=d.Gradients;hiddenDefaults=d.HiddenDefaults;rules=d.Rules;
+ $('quality').value=d.Quality;$('limit').value=step.limit;
+ $('autoApply').checked=d.AutoApply;showAuto();configureCombat(d.Combat);
+ dirty=false;palettes();
+ edit(step.index,JSON.parse(step.item),step.line);
+ dirty=step.dirty;setPreset(step.preset);preview();
+ present=snapshot();indicate();msg(from===undoStack?'Undone.':'Redone.');
+}
+$('undo').onclick=()=>moveHistory(undoStack,redoStack);
+$('redo').onclick=()=>moveHistory(redoStack,undoStack);
+function observe(e){
+ const t=e.target;
+ if($('templateDialog').open||[picker,$('ruleSearch'),$('templateSearch'),$('search')].includes(t))return;
+ if(e.type==='click'&&t.tagName==='INPUT'&&t.type!=='checkbox')return;
+ capture(e.type==='input'?t:null);
+}
+for(const type of ['input','change','click'])document.addEventListener?.(type,observe);
+document.addEventListener?.('keydown',e=>{
+ if(e.isComposing||$('templateDialog').open)return;
+ if(e.target===picker&&e.key==='Enter'){capture();return}
+ if(!(e.ctrlKey||e.metaKey)||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ const k=e.key.toLowerCase();
+ if(k==='z'||k==='y'){e.preventDefault();$(k==='y'||e.shiftKey?'redo':'undo').click()}
+});
+
 $('restore').disabled=!old;
 $('restore').onclick=()=>{if(confirm('Discard this draft and reload saved rules?'))loadSaved()};
 $('file').onchange=async e=>{if(e.target.files[0]){parse(await e.target.files[0].text());draw();preview()}};
@@ -847,14 +984,14 @@ async function save(mode){
  if(dirty)return msg('Click Add rule or Update rule to commit the pending item before saving.');
  if(!$('limit').checkValidity())return msg('Enter an apply limit from 1 to 4096.');
  for(const r of rules){const why=problem(r,rules);if(why)return msg(r.Text+' — '+why)}
- const data=JSON.stringify({Version:rules.some(r=>r.Brief)?8:7,Quality:Number($('quality').value),ApplyLimit:Number($('limit').value),Rules:rules,Gradients:custom,HiddenDefaults:hiddenDefaults,AutoApply:$('autoApply').checked===true,Combat:readCombat()},null,2),name='GeniePrism.json';
+ const data=JSON.stringify(draftObject(),null,2),name='GeniePrism.json';
  const tip='Use Export JSON → Download JSON, then copy the file to %USERPROFILE% as GeniePrism.json in File Explorer after backing up the original.';
  if(mode==='download'){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   return msg('Download requested. Check for a numbered filename before copying into your user folder.');
  }
  if(!window.showSaveFilePicker)return msg('This browser has no direct file picker. '+tip);
- busy=true;
+ busy=true;indicate();
  try{
   const h=mode==='save'&&target?target:await showSaveFilePicker({suggestedName:name,types:[{description:'Prism configuration',accept:{'application/json':['.json']}}]});
   if(h.name.toLowerCase()!==name.toLowerCase())return msg('Choose GeniePrism.json. Keep your rescue file separate.');
@@ -864,7 +1001,7 @@ async function save(mode){
   try{await w.write(data);await w.close()}catch(e){try{await w.abort()}catch{}throw e}
   if(await (await h.getFile()).text()!==data)return msg('Save could not be verified. Check the file in Genie with /prism auto.');
   initialAuto=JSON.parse(data).AutoApply;showAuto();
-  target=h;baseline=data;$('restore').disabled=false;
+  target=h;baseline=data;clean=JSON.stringify(JSON.parse(data));$('restore').disabled=false;
   $('destination').textContent='Save reuses the chosen GeniePrism.json until you close this tab. Export JSON → Save As chooses another location.';
   let id='';
   try{
@@ -873,7 +1010,7 @@ async function save(mode){
   }catch{}
   msg('Saved.'+id+' Compare with /prism check before applying. Genie reads only %USERPROFILE%\\GeniePrism.json.');
  }catch(e){msg(e.name==='AbortError'?'Save canceled. Draft retained.':e.name+' — '+e.message+' '+tip)}
- finally{busy=false}
+ finally{busy=false;indicate()}
 }
 $('importButton').onclick=()=>$('importDraft').click();
 function exportOpen(open,focus=false){
@@ -896,4 +1033,5 @@ $('save').onclick=()=>save('save');
 $('saveAs').onclick=()=>{exportOpen(false,true);return save('as')};
 $('download').onclick=()=>{exportOpen(false,true);return save('download')};
 start();
+present=snapshot();clean=present.data;indicate();
 </script>
