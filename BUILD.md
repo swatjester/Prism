@@ -22,3 +22,7 @@ The checks exercise the highlight generator, startup gate and editor with synthe
 4. Check the published asset, then test the two installation routes in README. Keep repo name Prism, DLL name Prism.dll and the lowercase v tag prefix. Never replace an already published version with different bytes.
 
 The review build for v0.9.3 has SHA-256 `dab434f57390a89667bdb2aed519d1b1141a6b56ad89a8bea6c84193dd2a29a6`.
+
+## Release target
+
+Keep the publication command in `build/publish.sh`. Always target the triggering commit (`$GITHUB_SHA`). A temporary trigger must leave the script unchanged. Supply the tested binary hash separately. If main advances, verify the new head before publishing. Ordinary pushes exercise artifact transfer with a one-day checksum file only.

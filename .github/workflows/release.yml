@@ -19,23 +19,42 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: GenieClient/Genie5
           ref: 256ef0c973094228cdcdf59939005452bb077d92
           path: .genie
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.100
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Compile and run synthetic checks
         run: bash build/verify.sh
+      - name: Check release target and prepare artifact probe
+        run: |
+          sha256sum Prism.dll > Prism.dll.sha256
+          bash build/check-publish.sh
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: checksum-probe
+          path: Prism.dll.sha256
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/download-artifact@v8
+        if: github.event_name == 'push'
+        with:
+          name: checksum-probe
+          path: ${{ runner.temp }}/probe
+      - name: Check downloaded checksum
+        if: github.event_name == 'push'
+        run: sha256sum -c "$RUNNER_TEMP/probe/Prism.dll.sha256"
       - name: Verify candidate
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -48,9 +67,8 @@ jobs:
           grep -Fq "public string Version => \"${TAG#v}\";" source/Prism.cs
           grep -Fq "AssemblyFileVersion(\"${TAG#v}.0\")" CompilerInputs.cs
           test -s "releases/$TAG.md"
-          sha256sum Prism.dll > Prism.dll.sha256
           test "$(cut -d' ' -f1 Prism.dll.sha256)" = "${HASH,,}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch'
         with:
           name: verified
@@ -67,16 +85,17 @@ jobs:
     runs-on: ubuntu-24.04
     concurrency: prism-publication
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: verified
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: release-source
+          sparse-checkout: build
       - name: Publish stable release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           HASH: ${{ inputs.tested_sha256 }}
-        run: |
-          set -euo pipefail
-          test "$(sha256sum Prism.dll | cut -d' ' -f1)" = "${HASH,,}"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length')" = 0
-          gh release create "$TAG" Prism.dll Prism.dll.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Prism $TAG" --notes-file "releases/$TAG.md" --latest
+        run: bash release-source/build/publish.sh
