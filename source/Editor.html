@@ -55,14 +55,17 @@ button:disabled{opacity:.52;cursor:default}
 #bulkList label:hover{background:#252d41}
 #bulkList input{accent-color:#bb9cff}
 #bulkOpen{margin-top:8px}
+#configPath{flex:1 1 18rem;min-width:0;font-family:monospace;color:#a6e9dc}
+#destination{margin:6px 0 12px;font-size:14px}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.12 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.13 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
 <div id=historyBar><button id=undo disabled>↶ Undo</button><button id=redo disabled>↷ Redo</button><span role=status id=saveState></span></div>
 <small hidden id=localOnly>Editor preferences are available for this tab only.</small>
-<p id=destination>Choose a file on first save.</p><div id=message role=status></div>
+<div class=row><label for=configPath>Genie configuration</label><input id=configPath readonly><button id=copyPath>Copy Path</button></div>
+<p id=destination role=status></p><div id=message role=status></div>
 <main><section><h2>Brief item names</h2>
 <p>Paste both lists from the same container in the same order.</p>
 <label>Brief list<input id=shortList style="width:100%" placeholder="In the container you see…"></label>
@@ -126,7 +129,7 @@ button:disabled{opacity:.52;cursor:default}
 <p id=contrast></p><div class=row><input id=name maxlength=48 placeholder="Name this gradient" aria-label="Gradient name"><button id=remember>Save gradient</button></div>
 <p>Save your configuration to keep named gradients.</p><div class=row><button id=plus>+ Stop</button><button id=minus>− Stop</button><button id=remove>Remove rule</button><button id=commit class=primary>Update rule</button></div>
 <p id=hint></p></section></main>
-<footer>Save GeniePrism.json in your Windows user folder. Run /prism check before /prism apply.</footer>
+<footer>Run /prism check before /prism apply.</footer>
 <script>
 const $=id=>document.getElementById(id),decode=s=>s.startsWith('__')?'':new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 const old=decode('__OLD__'),pal={Daffodil:['#FFFF31'],Fire:['#FF412B','#FFAE23','#FFF38C','#FFAE23','#FF412B'],Bloom:['#A45AFF','#E9B1FF','#FFF1FF','#E9B1FF','#A45AFF'],Ice:['#70B4FF','#ECFFFF','#70B4FF'],Emerald:['#52D096','#C0FF95','#52D096'],Ruby:['#EF4058','#FFAAAA','#EF4058'],Shadow:['#867598','#D9C9FF','#867598']};
@@ -704,7 +707,19 @@ function list(reset=true){
  }if(found.length>200)$('items').append('Showing first 200. Narrow the search.');
  $('items').scrollTop=scroll;
 }
+const configPath=decode('__CONFIG_PATH__')||'%USERPROFILE%\\GeniePrism.json';
+$('configPath').value=configPath;
+$('copyPath').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(configPath);
+  msg('Path copied. Paste it into File name in the Save dialog.');
+ }catch{
+  $('configPath').focus();$('configPath').select();
+  msg('Press Ctrl+C to copy the selected path, then paste it into File name.');
+ }
+};
 function start(){
+ $('destination').textContent=old?'Genie found this file when the editor opened. Check the folder on your first Save.':'No configuration found. Add a rule, click Copy Path, then Save. Paste into File name and confirm. Already saved elsewhere? Use Import JSON first.';
  $('status').textContent='Choose InventoryView.xml to browse items.';
  parse(decode('__CAT__'));
  if(old){loadSaved();return}
@@ -1022,7 +1037,7 @@ function snapshot(){
 function hasChanges(){return dirty||JSON.stringify(draftObject())!==clean}
 function indicate(){
  const changed=hasChanges(),tag=$('saveState');
- tag.textContent=locked?'File unreadable':busy?'Saving…':dirty?(index<0?'Pending · Add rule':'Pending · Update rule'):changed?'Unsaved changes':baseline?'Saved':'New draft';
+ tag.textContent=locked?'File unreadable':busy?'Saving…':dirty?(index<0?'Pending · Add rule':'Pending · Update rule'):changed?'Unsaved changes':baseline?(target?'File saved':'Loaded from Genie'):'New draft';
  tag.dataset.pending=String(changed||locked);
  $('bulkOpen').disabled=dirty||busy||locked||!rules.length;
  $('bulkOpen').title=dirty?'Add or update the current rule first':'Change windows for selected draft rules';
@@ -1092,7 +1107,7 @@ async function save(mode){
  if(!window.showSaveFilePicker)return msg('This browser has no direct file picker. '+tip);
  busy=true;indicate();
  try{
-  const h=mode==='save'&&target?target:await showSaveFilePicker({suggestedName:name,types:[{description:'Prism configuration',accept:{'application/json':['.json']}}]});
+  const h=mode==='save'&&target?target:await showSaveFilePicker({id:mode==='save'?'prism-config':'prism-export',suggestedName:name,types:[{description:'Prism configuration',accept:{'application/json':['.json']}}]});
   if(h.name.toLowerCase()!==name.toLowerCase())return msg('Choose GeniePrism.json. Keep your rescue file separate.');
   const current=await (await h.getFile()).text();
   if(current!==baseline&&(current.length||target&&await h.isSameEntry(target)))return msg('This file differs from the loaded copy. It was left untouched. Choose Export JSON → Save As for another folder or Export JSON → Download JSON.');
@@ -1101,13 +1116,14 @@ async function save(mode){
   if(await (await h.getFile()).text()!==data)return msg('Save could not be verified. Check the file in Genie with /prism auto.');
   initialAuto=JSON.parse(data).AutoApply;showAuto();
   target=h;baseline=data;clean=JSON.stringify(JSON.parse(data));$('restore').disabled=false;
-  $('destination').textContent='Save reuses the chosen GeniePrism.json until you close this tab. Export JSON → Save As chooses another location.';
+
   let id='';
   try{
    const digest=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
    id=' Config '+Array.from(new Uint8Array(digest,0,6),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase()+'.';
   }catch{}
-  msg('Saved.'+id+' Compare with /prism check before applying. Genie reads only %USERPROFILE%\\GeniePrism.json.');
+  $('destination').textContent='Browser saved GeniePrism.json.'+id+' Genie location unconfirmed. '+(id?'Compare this ID with /prism check.':'Run /prism check and verify your rules.')+' Save reuses this file in this tab.';
+  msg('After a matching check OK, run /prism apply. Wrong folder? Use Export JSON → Save As… with Copy Path.');
  }catch(e){msg(e.name==='AbortError'?'Save canceled. Draft retained.':e.name+' — '+e.message+' '+tip)}
  finally{busy=false;indicate()}
 }

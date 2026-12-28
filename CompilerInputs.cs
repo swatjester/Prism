@@ -5,7 +5,7 @@ global using System.Linq;
 global using System.Net.Http;
 global using System.Threading;
 global using System.Threading.Tasks;
-[assembly: System.Reflection.AssemblyVersion("0.9.12.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.9.12.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.9.12-review")]
+[assembly: System.Reflection.AssemblyVersion("0.9.13.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.9.13.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.9.13-review")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETCoreApp,Version=v10.0")]

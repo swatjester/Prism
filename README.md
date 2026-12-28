@@ -31,7 +31,8 @@ Once the source is registered, Genie checks for updates at startup. Look for upd
 1. Enter `/prism edit`. The editor opens locally in your browser.
 2. Select an item in **Catalog lookup**, or click **New rule** and enter its description under **Match text**. You can start without scanning your inventory.
 3. Pick a gradient and choose the windows. Include **Game** for inventory commands that print in the main window.
-4. Click **Add rule**, then **Save**. On Windows, save the file as `%USERPROFILE%\GeniePrism.json`. To open that folder in Explorer, enter `%USERPROFILE%` in the address bar.
+4. Click **Add rule**, then **Copy Path** and **Save**. Paste the full path into **File name** with Ctrl+V and confirm. The path includes `GeniePrism.json`. If you already saved a configuration elsewhere, start with **Import JSON** to keep your rules.
+
 5. In Genie, run `/prism check`. **Look for a line starting with `[Prism] check OK`.** Your rule counts will vary.
 
    ```text
@@ -152,7 +153,9 @@ Editing or deleting a template leaves existing item colors intact. Select the up
 | **Save** | Choose a file the first time, then write to it again while this tab stays open. |
 | **Revert to Last Save** | Confirm to discard draft changes and return to the last successful Save or Save As, or the configuration loaded at startup. |
 
-After **Save** or **Save As**, compare the 12-character Config ID in the editor with the one printed by `/prism check`. Matching IDs mean Genie read the same configuration text. A different ID can indicate another copy or a later edit. Check the path and UTC modification time shown by Genie. The browser cannot confirm the parent folder. Use `/prism apply` to update the live highlights.
+The editor shows the exact path Genie uses. If clipboard access is blocked, **Copy Path** selects the path for you to copy with Ctrl+C. Supported browsers may remember the last folder for **Save** separately from **Save As**. The first folder can vary. Within a tab, **Save** keeps writing to the last file you selected, including a **Save As** destination.
+
+**File saved** means the editor read back the file it wrote. After **Save** or **Save As**, compare the 12-character Config ID in the editor with the one printed by `/prism check`. Matching IDs mean Genie read the same configuration text. A different ID can indicate another copy or a later edit. Check the path and UTC modification time shown by Genie. The browser cannot confirm the parent folder. Use `/prism apply` to update the live highlights.
 
 If the browser blocks your user folder, choose **Export JSON → Download JSON**. Move the download to `%USERPROFILE%` with Explorer and check that the filename is `GeniePrism.json`. Your browser may have added a number.
 

@@ -13,8 +13,8 @@ class Element{
 const Option=class{constructor(n,v=n){this.value=v}};
 const document={getElementById:id=>nodes[id]??=new Element(),createElement:()=>new Element()};
 const window=globalThis;
-let writes=0,picks=0,disk='';
-window.showSaveFilePicker=async()=>{picks++;return {isSameEntry:async other=>false,name:'GeniePrism.json',getFile:async()=>new Blob([disk]),createWritable:async()=>({write:async d=>{disk=d;writes++},close:async()=>{}})}};
+let writes=0,picks=0,disk='',dialogs=[];
+window.showSaveFilePicker=async opts=>{dialogs.push(opts.id);picks++;return {isSameEntry:async other=>false,name:'GeniePrism.json',getFile:async()=>new Blob([disk]),createWritable:async()=>({write:async d=>{disk=d;writes++},close:async()=>{}})}};
 const confirm=()=>true;
 nodes.templateDialog={showModal(){},close(){}};
 eval(script+`
@@ -26,8 +26,9 @@ eval(script+`
  type('phrase','a red');type('phrase','a red sash');
  assert.equal(undoStack.length,1);action('commit');
  assert.equal(state(),'Unsaved changes');
- await save('save');assert.equal(state(),'Saved');
+ await save('save');assert.equal(state(),'File saved');
  const original=disk;
+ assert.deepEqual(dialogs,["prism-config"]);assert($("destination").textContent.includes("unconfirmed"));
  action('duplicateRule');assert.equal(index,-1);assert.equal($('brief').value,'');
  action('commit');assert.equal(rules.length,1);
  type('phrase','a green sash');action('commit');assert.equal(rules.length,2);
@@ -41,17 +42,18 @@ eval(script+`
  assert(templates().some(p=>p.Name==='Cookies & Cream'));
  action('undo');assert.equal(custom.length,0);
  action('redo');assert.equal(custom.length,1);
- await save('save');assert.equal(state(),'Saved');
+ await save('save');assert.equal(state(),'File saved');
  action('undo');assert.equal(state(),'Unsaved changes');
- action('redo');assert.equal(state(),'Saved');
+ action('redo');assert.equal(state(),'File saved');
  const saved=disk;
  setPreset('Gold');action('favorite');
- assert.equal(matchTemplates('')[0].id,'Gold');assert.equal(state(),'Saved');
+ assert.equal(matchTemplates('')[0].id,'Gold');assert.equal(state(),'File saved');
  for(const p of templates().slice(0,12))noteUsed(p.id);
  assert.equal(prefs.recent.length,8);assert.equal(prefs.recent[0],templates()[11].id);
  $('compact').checked=true;$('compact').onchange();capture();
- assert.equal($('rules').className,'compact');assert.equal(state(),'Saved');
+ assert.equal($('rules').className,'compact');assert.equal(state(),'File saved');
  assert.equal(disk,saved);
+ await save("as");assert.deepEqual(dialogs,["prism-config","prism-export"]);
  for(let i=0;i<60;i++){type('phrase','a sash '+i);capture()}
  assert.equal(undoStack.length,50);
  console.log('History, saved state, rule/template copies, favorites, recents and compact mode passed');

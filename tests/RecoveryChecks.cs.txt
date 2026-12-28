@@ -99,6 +99,13 @@ var user=active.AddRule("foreign","gold");
 using(var owner=new Session(testHost))owner.Change(active,prior,()=>{});
 var plugin=new Prism();
 plugin.Initialize(testHost);
+Check(File.ReadAllText(editor).Contains(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(file))),"editor carries the exact config path");
+var untouched=active.Rules.ToArray();
+foreach(var op in new[]{"check","apply","recover","auto"}){
+    plugin.OnInput("/prism "+op);
+    var line=testHost.Logs.Last();
+    Check(line.Contains(file)&&line.Contains("/prism edit")&&line.Contains("Copy Path")&&!File.Exists(file)&&active.Rules.SequenceEqual(untouched),"first run "+op);
+}
 File.WriteAllText(file,json);
 plugin.OnInput("/prism check");
 Check(testHost.Logs.Last().Contains("Unowned"),"check reports live conflict");

@@ -5,7 +5,7 @@ public sealed class Prism : IGeniePlugin
 {
     public string Id => "prism";
     public string Name => "Prism";
-    public string Version => "0.9.12";
+    public string Version => "0.9.13";
     public string Author => "Codex";
     public string Description => "Per-letter equipment highlights. Type /prism help.";
     public string MinHostVersion => "5.0.0";
@@ -32,8 +32,11 @@ public sealed class Prism : IGeniePlugin
         catch(Exception e){host.Echo("[Prism] Unload cleanup failed. Check /prism baseline after reload. "+e.GetBaseException().Message);}
         finally{session?.Dispose();}
     }
+    static string MissingConfig(string path)=>"No saved configuration at "+path+". Use /prism edit, add a rule and Save. Use Copy Path and paste into File name. If you already saved elsewhere, copy your JSON here. Then run /prism check.";
     string ReadConfig(){
-        var json=File.ReadAllText(ConfigPath);
+        string json;
+        try{json=File.ReadAllText(ConfigPath);}
+        catch(FileNotFoundException){throw new FileNotFoundException(MissingConfig(ConfigPath));}
         host.Echo($"[Prism] Config {Digest(json)[..12]} · modified {File.GetLastWriteTimeUtc(ConfigPath):yyyy-MM-dd HH:mm:ss} UTC · {ConfigPath}");
         return json;
     }
@@ -57,7 +60,7 @@ public sealed class Prism : IGeniePlugin
     {
         using var reader=new StreamReader(typeof(Prism).Assembly.GetManifestResourceStream("Editor.html")!);
         static string Encode(string s)=>Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(s));
-        return reader.ReadToEnd().Replace("__CAT__",Encode(xml)).Replace("__OLD__",Encode(json));
+        return reader.ReadToEnd().Replace("__CAT__",Encode(xml)).Replace("__OLD__",Encode(json)).Replace("__CONFIG_PATH__",Encode(ConfigPath));
     }
     public string? OnInput(string input)
     {
@@ -68,7 +71,7 @@ public sealed class Prism : IGeniePlugin
             var op=words.Length==2?words[1].Trim().ToLowerInvariant():"help";
             if(op is "auto" or "auto status" or "auto on" or "auto off"){
                 if(!File.Exists(path)){
-                    host.Echo("[Prism] No saved configuration at "+path+". Save your rules first.");
+                    host.Echo("[Prism] "+MissingConfig(path));
                     return null;
                 }
                 if(op is "auto on" or "auto off"){
@@ -95,7 +98,9 @@ public sealed class Prism : IGeniePlugin
                 var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GeniePrism");
                 Directory.CreateDirectory(folder);
                 var page=Path.Combine(folder,"Editor.html");
-                File.WriteAllText(page,Render(xml,File.Exists(path)?NonEmpty(path):""));
+                var exists=File.Exists(path);
+                File.WriteAllText(page,Render(xml,exists?NonEmpty(path):""));
+                if(!exists)host.Echo("[Prism] "+MissingConfig(path));
                 host.Echo("[Prism] Local editor "+page+" · catalog "+catalog);
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page){UseShellExecute=true});
                 return null;
