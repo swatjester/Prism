@@ -87,6 +87,12 @@ For several items, paste the brief and rummage outputs from the same container i
 
 ![Cookies & Cream template with Sharp transitions enabled](docs/template.png)
 
+Under **Selected rule**, click the gradient picker and type part of a name. Choose a swatch with the mouse or use ↑ and ↓ followed by Enter. Escape restores the previous selection. Select **Add rule** or **Update rule**, then **Save**.
+
+![Searching for gold in the gradient picker](docs/picker.png)
+
+Search **Draft** by full or brief item name. The search under **Gradient templates** respects the category filter. The picker always searches all available templates.
+
 Expand **Gradient templates**. Click a colored name to copy its palette into the selected rule. Choose **New template** or **Edit** to name a gradient, change its color stops or add a background. Try a light background for black text. Click **Save template**, then **Save** in the main editor.
 
 Check **Sharp transitions** to switch directly between color stops. Leave it off for smooth blends. You can also change this setting on a single item. **Cookies & Cream** uses sharp transitions and a gray background to keep the black and white letters readable. **Cocoa & Cream** blends warm browns into ivory on your usual background.

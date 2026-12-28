@@ -18,8 +18,24 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 @media(max-width:560px){header .row{display:grid;grid-template-columns:auto auto;width:100%}#exportButton{width:100%}}
 #suggestions:not(:empty){margin:10px 0;color:#bbc6dc;font-size:13px}
 #suggestions button{font-weight:600;padding:5px 9px}#family{width:auto;max-width:100%}
+
+#templateSearch,#ruleSearch{width:100%;margin:10px 0 4px}
+#pickerWrap{position:relative;flex:1 1 210px;min-width:0}
+#picker{width:100%;padding-right:30px;text-overflow:ellipsis}
+#pickerWrap::after{content:'▾';position:absolute;right:11px;top:9px;pointer-events:none;color:#bfaff2}
+#pickerMenu{position:absolute;top:calc(100% + 4px);width:100%;overflow-y:auto;overscroll-behavior:contain;z-index:5;background:#151b29;border:1px solid #53617c;border-radius:10px;padding:6px;box-shadow:0 10px 28px #0008}
+#pickerMenu.above{top:auto;bottom:calc(100% + 4px)}
+#pickerMenu [role=option]{display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px;border-radius:6px;overflow-wrap:anywhere}
+#pickerMenu small{margin-left:auto;font-size:10px;letter-spacing:.7px}
+#pickerMenu [aria-selected=true]{background:#382f54;outline:1px solid #9276d8}
+#pickerMenu [role=option]:hover{background:#303952}
+.chip{width:42px;flex-shrink:0;height:13px;border:1px solid #ffffff26;border-radius:4px}
+#rules button[hidden]{display:none}
+#picker:focus,#ruleSearch:focus,#templateSearch:focus{outline:2px solid #b69aff}
+#ruleEmpty,#templateEmpty{color:#bdc7d9}
+@media(max-width:520px){#pickerWrap{flex-basis:100%}section{min-width:0;padding:13px}}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.10 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.11 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -30,7 +46,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <label>Rummage list<input id=longList style="width:100%" placeholder="You rummage through the container and see…"></label>
 <button id=pair>Review pairs</button><hr><details open><summary>Gradient templates · <span id=templateCount></span></summary>
 <div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Effects</option><option>Runestones</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
-<div id=extras></div></details>
+<input type=search id=templateSearch placeholder="Search templates in this category" aria-label="Search templates"><p id=templateEmpty hidden>No matching templates</p><div id=extras></div></details>
 <dialog id=templateDialog aria-label="Edit gradient template">
 <h2>Gradient template</h2><input id=templateName placeholder="Template name" aria-label="Template name" maxlength=48>
 <div id=templatePreview></div><div class=row id=templateStops></div>
@@ -60,15 +76,18 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <hr><h2>Draft</h2>
 <div class=row><label>Gradient quality <select id=quality><option value=8>Performance · 8</option><option value=16 selected>Balanced · 16</option><option value=32>High · 32</option><option value=0>Ultra · per letter</option></select></label>
 <label>Apply limit <input id=limit type=number min=1 max=4096 step=1 value=2048 required></label><button id=defaultLimit>Use default (2,048)</button></div>
-<p id=count style="float:none;font-weight:bold"></p><p id=budget role=status></p><div id=rules></div><button id=newRule>New rule</button>
-<hr><h2>Color sample · selected rule</h2><div id=preview></div><div class=row id=suggestions></div>
+<p id=count style="float:none;font-weight:bold"></p><p id=budget role=status></p><input type=search id=ruleSearch placeholder="Find a rule by full or brief name" aria-label="Search draft rules"><p id=ruleEmpty hidden>No matching rules</p><div id=rules></div><button id=newRule>New rule</button>
+<hr><h2>Selected rule</h2>
+<div class=row><select id=scope aria-label="Window"></select><select id=preset hidden></select>
+<div id=pickerWrap><input id=picker role=combobox aria-label="Search gradients" placeholder="Search gradients…" aria-expanded=false aria-autocomplete=list aria-controls=pickerMenu autocomplete=off spellcheck=false>
+<div id=pickerMenu role=listbox aria-label="Gradients" hidden></div></div></div><div id=preview></div><div class=row id=suggestions></div>
 <label>Example line <input id=line placeholder="Blank uses match text"></label>
 <h2>Preview <button type=button class=caution aria-label="Preview limitations" aria-describedby="warning">!<span role=tooltip id=warning>Earlier colors, disabled classes, line breaks and stale rows can change results.</span></button></h2><div id=surfaces></div>
 <label>Exact brief entry, including article<input id=brief maxlength=150 style="width:100%" placeholder="a short description"></label>
 <label><input type=checkbox id=allowShort> Allow a shorter name for this item only</label>
 <p>Leave blank for full text only. Short names share the same colors and windows. Known conflicts block saving.</p><div id=briefPreview></div>
 <label>Match text<input id=phrase maxlength=150></label>
-<div class=row><select id=scope aria-label="Window"></select><select id=preset aria-label="Palette"></select></div>
+
 <label><input type=checkbox id=whole> Whole phrase (word boundaries)</label><br><label id=arrowOption hidden><input type=checkbox id=forms> Match singular and plural arrows with spaces or hyphens</label><div id=stops class=row></div><div class=row><label><input id=sharp type=checkbox> Sharp transitions</label><label><input id=useBg type=checkbox> Match background</label><input type=color id=backing aria-label="Match background color"></div>
 <p id=contrast></p><div class=row><input id=name maxlength=48 placeholder="Name this gradient" aria-label="Gradient name"><button id=remember>Save gradient</button></div>
 <p>Save your configuration to keep named gradients.</p><div class=row><button id=plus>+ Stop</button><button id=minus>− Stop</button><button id=remove>Remove rule</button><button id=commit class=primary>Update rule</button></div>
@@ -232,18 +251,84 @@ function templates(){
  return [...Object.keys(pal).filter(k=>!hiddenDefaults.includes(k)).map(k=>({Name:k,Colors:pal[k],Background:backgrounds[k]||'',Sharp:k==='Cookies & Cream',id:k})),...custom.map(p=>({...p,id:'user:'+p.Name}))];
 }
 $('family').onchange=palettes;
-function palettes(){
+const findKey=s=>key(s).normalize('NFKD').replace(/[’‘ʼ']/g,'').replace(/[-\s]+/g,' ');
+function matchTemplates(query,pool=templates()){
+ const q=findKey(query);
+ const rank=p=>{const n=findKey(p.Name);return n===q?0:n.startsWith(q)?1:2};
+ return pool.filter(p=>findKey(p.Name).includes(q)).sort((a,b)=>rank(a)-rank(b)||Number(b.id.startsWith('user:'))-Number(a.id.startsWith('user:'))||a.Name.localeCompare(b.Name));
+}
+const picker=$('picker'),menu=$('pickerMenu');
+let matches11=[],cursor=-1;
+function setPreset(id){
+ $('preset').value=id;
+ const option=$('preset').selectedOptions?.[0];
+ picker.value=option?.text||id;
+}
+function closePicker(){
+ menu.hidden=true;picker.setAttribute?.('aria-expanded','false');
+ picker.removeAttribute?.('aria-activedescendant');setPreset($('preset').value);
+}
+function pointAt(i){
+ if(cursor>=0)menu.children[cursor]?.setAttribute('aria-selected','false');
+ cursor=i;
+ if(i<0){picker.removeAttribute('aria-activedescendant');return}
+ const row=menu.children[i];row.setAttribute('aria-selected','true');
+ picker.setAttribute('aria-activedescendant',row.id);
+ if(row.offsetTop<menu.scrollTop)menu.scrollTop=row.offsetTop;
+ if(row.offsetTop+row.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=row.offsetTop+row.offsetHeight-menu.clientHeight;
+}
+function choosePreset(i){
+ const p=matches11[i];if(!p)return;
+ setPreset(p.id);$('preset').onchange();closePicker();picker.select();
+}
+function searchPresets(q){
+ matches11=matchTemplates(q);cursor=-1;menu.replaceChildren();
+ matches11.forEach((p,i)=>{
+  const item=document.createElement('div'),chip=document.createElement('span'),label=document.createElement('span');
+  item.id='pick-'+i;item.setAttribute('role','option');
+  chip.className='chip';chip.style.background=p.Colors.length===1?p.Colors[0]:'linear-gradient(90deg,'+p.Colors.join(',')+')';
+  label.textContent=p.Name;
+  const category=document.createElement('small');
+  category.textContent=p.id.startsWith('user:')?'Custom':materialNames.get(key(p.Name))||'Classic';
+  item.append(chip,label,category);item.onmousedown=e=>e.preventDefault();
+  item.onclick=()=>choosePreset(i);menu.append(item);
+ });
+ if(!matches11.length)menu.textContent='No matching gradients';
+ const r=picker.getBoundingClientRect(),below=window.innerHeight-r.bottom;
+ const up=r.top>325||r.top>below;
+ menu.classList.toggle('above',up);
+ menu.style.maxHeight=Math.max(90,Math.min(306,(up?r.top:below)-16))+'px';
+ menu.hidden=false;picker.setAttribute('aria-expanded','true');
+ pointAt(matches11.length?0:-1);menu.scrollTop=0;
+}
+function beginSearch(){picker.value='';searchPresets('')}
+picker.onfocus=beginSearch;
+picker.onclick=()=>{if(menu.hidden)beginSearch()};
+picker.oninput=()=>searchPresets(picker.value);
+picker.onblur=closePicker;
+picker.onkeydown=e=>{
+ if(e.isComposing)return;
+ if(e.key==='Escape'){e.preventDefault();closePicker();picker.select();return}
+ if(e.key==='Enter'&&!menu.hidden){e.preventDefault();choosePreset(cursor);return}
+ if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+ e.preventDefault();
+ if(menu.hidden){beginSearch();return}
+ if(matches11.length)pointAt((cursor+(e.key==='ArrowDown'?1:-1)+matches11.length)%matches11.length);
+};
+$('templateSearch').oninput=()=>palettes(false);
+function palettes(refresh=true){
  const chosen=$('preset').value;
- $('preset').replaceChildren(new Option('Custom'));
+ if(refresh)$('preset').replaceChildren(new Option('Custom'));
  $('extras').replaceChildren();
  const all=templates();
  const family=$('family').value;
- const visible=p=>!family||(family==='Runestones'?runeNames.has(key(p.Name)):family==='Custom'?p.id.startsWith('user:'):materialNames.get(key(p.Name))===family);
+ const query=findKey($('templateSearch').value);
+ const visible=p=>findKey(p.Name).includes(query)&&(!family||(family==='Runestones'?runeNames.has(key(p.Name)):family==='Custom'?p.id.startsWith('user:'):materialNames.get(key(p.Name))===family));
  $('templateCount').textContent=all.filter(visible).length;
  $('restoreTemplates').disabled=!hiddenDefaults.length;
  for(const p of all){
   const title=p.id.startsWith('user:')&&all.some(x=>x.id===p.Name)?p.Name+' (custom)':p.Name;
-  $('preset').add(new Option(title,p.id));
+  if(refresh)$('preset').add(new Option(title,p.id));
   if(!visible(p))continue;
   const row=document.createElement('div'),b=document.createElement('button'),e=document.createElement('button');
   row.className='template';
@@ -252,8 +337,9 @@ function palettes(){
   e.textContent='Edit';e.title='Edit '+title;e.onclick=()=>openTemplate(p);
   row.append(b,e);$('extras').append(row);
  }
- $('preset').value=all.some(p=>p.id===chosen)?chosen:'Custom';
- if(rows.length)list(false);
+ $('templateEmpty').hidden=all.some(visible);
+ if(refresh)setPreset(all.some(p=>p.id===chosen)?chosen:'Custom');
+ if(refresh&&rows.length)list(false);
  showSuggestions($('phrase').value);
 }
 function templatePreview(){
@@ -313,7 +399,7 @@ function checkNames(a){
 $('remember').onclick=()=>{
  const p={Name:$('name').value.trim(),Colors:[...colors],Sharp:$('sharp').checked===true,Background:bg()};
  if(templates().some(t=>key(t.Name)===key(p.Name))||!checkNames([...custom,p]))return msg('Choose a unique gradient name (1–48 characters).');
- custom.push(p);palettes();$('preset').value='user:'+p.Name;$('name').value='';
+ custom.push(p);palettes();setPreset('user:'+p.Name);$('name').value='';
  msg('Gradient added to the draft. Save JSON to keep it. Existing rules keep their own colors.');
 };
 function contrast(){
@@ -527,10 +613,20 @@ function briefHits(line,b){
  return Array.from(line.matchAll(re),m=>({0:m[1],index:m.index+m[0].length-m[1].length}));
 }
 
+function filterDraft(){
+ const q=findKey($('ruleSearch').value);
+ let visible=0;
+ rules.forEach((r,i)=>{
+  const show=[r.Text,r.Brief||''].some(t=>findKey(t).includes(q));
+  $('rules').children[i].hidden=!show;if(show)visible++;
+ });
+ $('ruleEmpty').hidden=!q||visible>0;
+}
+$('ruleSearch').oninput=filterDraft;
 function draw(){
- $('rules').replaceChildren();rules.forEach((r,i)=>{let b=document.createElement('button');paint(b,r.Text,r.Colors,r.Background,r.Sharp);if(r.Brief){b.append(r.AllowShort?' → manual · ':' → ');let v=document.createElement('span');paint(v,r.Brief,r.Colors,r.Background,r.Sharp);b.append(v)}b.append(' · '+cost([r])+' highlights · '+scopeName(r.Window)+' · '+catalogLabel(r));if(i===index)b.className='selected';b.onclick=()=>edit(i);$('rules').append(b)});
+ $('rules').replaceChildren();rules.forEach((r,i)=>{let b=document.createElement('button');paint(b,r.Text,r.Colors,r.Background,r.Sharp);if(r.Brief){b.append(r.AllowShort?' → manual · ':' → ');let v=document.createElement('span');paint(v,r.Brief,r.Colors,r.Background,r.Sharp);b.append(v)}const n=cost([r]);b.append(' · '+n+(n===1?' highlight · ':' highlights · ')+scopeName(r.Window)+' · '+catalogLabel(r));if(i===index)b.className='selected';b.onclick=()=>edit(i);$('rules').append(b)});
  if(rows.length)list(false);
- budget();
+ filterDraft();budget();
 }
 function budget(){
  const total=cost(rules)+($('combatEnabled').checked?($('combatGradient').checked?168:24):0),limit=Number($('limit').value);
@@ -591,8 +687,8 @@ $('line').oninput=preview;
 $('newRule').onclick=()=>edit(-1);
 function stops(){
  const saved=templates().find(p=>!!p.Sharp===!!$('sharp').checked&&p.Colors.join().toLowerCase()===colors.join().toLowerCase()&&p.Background.toLowerCase()===bg().toLowerCase());
- $('preset').value=saved?.id||'Custom';
- $('stops').replaceChildren();colors.forEach((c,i)=>{let a=document.createElement('input');a.type='color';a.value=c;a.title=c;a.oninput=()=>{colors[i]=a.value;a.title=a.value;dirty=true;$('preset').value='Custom';preview()};$('stops').append(a)});
+ setPreset(saved?.id||'Custom');
+ $('stops').replaceChildren();colors.forEach((c,i)=>{let a=document.createElement('input');a.type='color';a.value=c;a.title=c;a.oninput=()=>{colors[i]=a.value;a.title=a.value;dirty=true;setPreset('Custom');preview()};$('stops').append(a)});
 }
 palettes();
 $('preset').onchange=()=>{
@@ -600,7 +696,7 @@ $('preset').onchange=()=>{
  if(!p)return;
  colors=[...p.Colors];$('sharp').checked=!!p.Sharp;
  setBg(p.Background);
- dirty=true;stops();$('preset').value=k;preview();
+ dirty=true;stops();setPreset(k);preview();
 };
 $('sharp').onchange=$('useBg').onchange=$('backing').oninput=()=>{
  $('backing').disabled=!$('useBg').checked;dirty=true;stops();preview();
@@ -735,7 +831,7 @@ function loadSaved(raw=baseline,importing=false){
  }
  const {a,g,q,l,hidden}=d;configureCombat(d.combat);hiddenDefaults=hidden;$('autoApply').checked=d.auto;if(!importing)initialAuto=d.auto;showAuto();
  $('quality').value=q;$('limit').value=l;custom=g;palettes();
- rules=a;dirty=false;edit(a.length?0:-1);
+ $('ruleSearch').value='';rules=a;dirty=false;edit(a.length?0:-1);
  if(locked){baseline='';target=null;locked=false}
  msg((importing?'Imported ':'Loaded ')+a.length+' items and '+g.length+' named gradients.');
 }

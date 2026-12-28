@@ -20,6 +20,19 @@ eval(script+`
 (async()=>{
  assert.equal(templates().length,123);
  assert.equal($('extras').children.length,123);
+ assert.equal(matchTemplates('rose-GO')[0].Name,'Rose Gold');
+ assert.equal(matchTemplates('gold')[0].Name,'Gold');
+ assert.equal(matchTemplates('KAHURST')[0].Name,"Ka'hurst");
+ assert.equal(matchTemplates('katamba black')[0].Name,'Katamba-black');
+ assert.equal(matchTemplates('xyzzzy').length,0);
+ assert.equal(matchTemplates('gold',[...templates(),{id:'user:Gold',Name:'Gold'}])[0].id,'user:Gold');
+ const draftBefore=JSON.stringify(rules);
+ $('templateSearch').value='white gold';$('templateSearch').oninput();
+ assert.equal($('extras').children.length,1);
+ $('family').value='Gems';palettes();assert.equal($('extras').children.length,0);
+ $('family').value='';$('templateSearch').value='';palettes();
+ assert.equal(JSON.stringify(rules),draftBefore);
+ console.log('Template search, custom precedence, punctuation and category filters passed');
  for(const [family,count] of Object.entries({Metals:33,Woods:8,Gems:22,Fabrics:12,Colors:5,Effects:4,Runestones:28})){
   $('family').value=family;palettes();assert.equal($('extras').children.length,count);
   for(const name of Object.keys(materials[family])){
