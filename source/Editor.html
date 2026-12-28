@@ -29,7 +29,7 @@ dialog{background:#161c29;color:inherit;border:1px solid #59617c;border-radius:1
 <label>Brief list<input id=shortList style="width:100%" placeholder="In the container you see…"></label>
 <label>Rummage list<input id=longList style="width:100%" placeholder="You rummage through the container and see…"></label>
 <button id=pair>Review pairs</button><hr><details open><summary>Gradient templates · <span id=templateCount></span></summary>
-<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
+<div class=row><select id=family aria-label="Template category"><option value="">All templates</option><option>Metals</option><option>Woods</option><option>Gems</option><option>Fabrics</option><option>Colors</option><option>Effects</option><option>Custom</option></select><button id=newTemplate>New template</button><button id=restoreTemplates>Restore missing presets</button></div>
 <div id=extras></div></details>
 <dialog id=templateDialog aria-label="Edit gradient template">
 <h2>Gradient template</h2><input id=templateName placeholder="Template name" aria-label="Template name" maxlength=48>
@@ -96,6 +96,12 @@ Object.assign(pal,{
 });
 
 const materials={
+ Effects:{
+  "Flames":["#F33B25","#FF821B","#FFE042","#FFF7CA","#FF9E18","#F53919"],
+  "Lightning":["#A16BFF","#7BA4FF","#F7FFFF","#64EEFF","#EAFBFF","#9784FF"],
+  "Ice":pal.Ice,
+  "Blood":["#B32646","#E52A39","#FF5153","#DA172C","#AF2140"]
+ },
  Colors:{
   "Ivory":["#D1B788","#F8E4BC","#FFFBE9","#FFF1D2","#DCBF94"],
   "Mist Grey":["#85969E","#AFBFC3","#DBE4E2","#BCCAD0","#93A4AF"],
@@ -148,6 +154,7 @@ const materials={
   "Spiritwood":["#D6D5C5", "#FFFFFB", "#EBEAE0", "#FFFFFF", "#CBC9C2"],
  },
  Gems:{
+  "Black Diamond":["#10101D","#403F57","#111323","#4B5060","#080C15"],
   "Howlite":["#E9E7DF","#A1A9B5","#FAFBF6","#9BA2AC","#E7E7DF"],
   "Kyanite":["#4A73DB", "#69B9FF", "#C4ECFF", "#638FEE", "#5468CC"],
   "Jadeite":["#2FAD80", "#66E0A9", "#C3FFDE", "#70D3A7", "#419D83"],
@@ -179,7 +186,7 @@ const materials={
   "Watersilk":["#4199B7", "#5EDBC8", "#D6FAFC", "#77D1EF", "#54B6CC", "#71DAD7"],
  },
 };
-const backgrounds={"Katamba-black":"#CDC9DE","Damite": "#C3BFB9", "Haralun": "#A1AAB6", "Darkstone": "#C5AB91", "Penhetite": "#D3BCA3", "Ka'hurst": "#B6F3CD", "Diacan": "#B5CBD9", "Ebonwood": "#D3BFA6", "Katambite": "#FFDB74", "Black ink": "#F4F1E8", "Cookies & Cream": "#79746F"};
+const backgrounds={"Black Diamond":"#C3D2E2","Katamba-black":"#CDC9DE","Damite": "#C3BFB9", "Haralun": "#A1AAB6", "Darkstone": "#C5AB91", "Penhetite": "#D3BCA3", "Ka'hurst": "#B6F3CD", "Diacan": "#B5CBD9", "Ebonwood": "#D3BFA6", "Katambite": "#FFDB74", "Black ink": "#F4F1E8", "Cookies & Cream": "#79746F"};
 const materialNames=new Map([['ruby','Gems'],['emerald','Gems'],['amethyst','Gems'],['pearl','Gems']]);
 for(const [family,entries] of Object.entries(materials)){
  Object.assign(pal,entries);
@@ -310,7 +317,8 @@ function category(text,nested=false){
 const hints={Fire:/\b(fiery|flaming|orange|ember)\b/i,Bloom:/\b(purple|violet|amethyst|lavender)\b/i,Ice:/\b(blue|azure|sapphire|icy|cyan)\b/i,Emerald:/\b(green|emerald|jade)\b/i,Ruby:/\b(red|crimson|scarlet|ruby)\b/i,Silver:/\b(white|silver|silvery)\b/i,Gold:/\b(gold|golden|amber)\b/i,Shadow:/\b(black|shadowy|ebony|onyx)\b/i,Daffodil:/\byellow\b/i};
 // The first material mentioned wins. Keep other names as selectable alternatives.
 const matchMaterials=Object.entries(materials).flatMap(([family,group])=>Object.keys(group).map(name=>{
- const pattern=name==='Mist Grey'?'misty?[ -]+gr[ae]y':name.replace(/[ -]/g,'[ -]+').replaceAll("'", "['’‘ʼ]");
+ const aliases={'Mist Grey':'misty?[ -]+gr[ae]y',Flames:'flames?',Ice:'ic[ey]',Lightning:'lightning(?![ -]+amethysts?\\b)',Blood:'blood(?![ -]+orange\\b)'};
+ const pattern=aliases[name]??name.replace(/[ -]/g,'[ -]+').replaceAll("'", "['’‘ʼ]");
  return [name,new RegExp('\\b'+pattern+(family==='Gems'?'s?':'')+'\\b','i')];
 }));
 function materialHits(text){
