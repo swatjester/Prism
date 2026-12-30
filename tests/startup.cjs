@@ -21,6 +21,18 @@ eval(script+`
  const before=JSON.stringify(rules);
  assert.strictEqual(readCombat().Scope,'Result');assert.strictEqual(readCombat().Gradient,false);
  const base=cost(rules);
+ assert.equal(chips10.length,24);
+ const ramp=hitNames10.map((_,n)=>hitColor10(ember10Colors,n).join(','));
+ assert.equal(new Set(ramp).size,24);
+ ranks97.forEach((n,i)=>assert.equal(ramp[n],rgb10(ember10Colors[i]).join(',')));
+ const prior=JSON.stringify(draftObject());
+ chips10[23].onclick();$('genieGold').checked=true;preview97();
+ assert.equal(JSON.stringify(draftObject()),prior);
+ const savedState=readCombat();savedState.Stun.Colors[3]='#FFF370';savedState.Stops=tide97Colors;
+ configureCombat(savedState);assert.deepStrictEqual(readCombat(),savedState);
+ $('effectReset').onclick();assert.notEqual(readCombat().Stun.Colors[3],'#FFF370');
+ assert.deepStrictEqual(readCombat().Stops,tide97Colors);
+ console.log('24 distinct ranks, exact stops, preview isolation and legacy palette preservation passed');
  for(const Scope of ['Phrase','Result','Location'])for(const Gradient of [false,true]){
   const state={...readCombat(),Scope,Gradient,Enabled:true,Numbers:true};
   configureCombat(state);$('combatScope').onchange();

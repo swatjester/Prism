@@ -178,6 +178,10 @@ In `/prism edit`, expand **Combat damage** and enable **Color damage in Game and
 
 **Per-letter gradient** is optional and starts off. It cycles through seven shades of the hit's severity color. Solid combat colors use 24 highlights. Gradients use 168. Check the editor estimate before saving.
 
+**Preview** shows the 24 interpolated damage colors from 0 to 23. Select a level or use the arrow keys to change the example. The hit number follows the hit color. Use the Blood and Stun preview menus independently to see how a light bleed and a severe stun look on the same hit. The preview uses neutral surrounding text unless you select **Preview uncolored text in Genie gold**. These controls never alter the live settings.
+
+New configurations use **Frost → ember** for damage, crimson for blood and violet through bright orchid for stuns. For a saved configuration, choose **Frost → ember** to replace the damage palette. **Reset effect colors** restores the Blood and Stun colors without changing your damage palette or enabled options. Both actions support Undo.
+
 **Critical effects** lets you turn on Blood and Stun independently. Existing configurations leave both off. Pick four colors for each effect. Plain covers ungraded wording, such as “stunning it”. Light, Moderate and Severe follow explicit cues such as “lightly”, “moderately” and “severely”. A light stun stays light even after an annihilating strike. Each switch adds four highlights, or 28 with per-letter color. Both enabled total 32 solid or 224 per-letter combat highlights.
 
 In Game and Combat, the effect colors replace only the matched phrase in Damage Result, or add that phrase to Damage Phrase and Damage Phrase + Location. Numbers and locations keep their normal hit colors. Matching requires a recognized hit in the same line. It skips parenthetical commentary and stops at the sentence boundary. Quoted combat, ambiguous text and unfamiliar wording can produce misses or false positives. These are visual cues for the displayed hit, including incoming hits. Prism does not infer a bleed from a cut, track conditions, or calculate duration. The editor examples are synthetic.
