@@ -49,6 +49,18 @@ To load your saved colors automatically, close the editor and enter `/prism auto
 
 ![Prism 0.9.6 editor showing the Metals category and three suggested materials for a spear](docs/editor.png)
 
+### People & alerts
+
+
+Open **Friends & Enemies** while Prism is loaded, then open a fresh `/prism edit`. Prism reads names and demeanor labels from the last recognized dialog for this character. Review a demeanor and choose **Add names** in the intended group. A relationship supplies names only. Prism uses the group's colors. Imports append names. Later changes in the game do not remove entries. You can also type names or literal phrases, one per line. The local editor snapshot can contain names even before you choose to save. Treat it as private.
+
+Enable the group and choose a gradient or a solid color. Set a prefix or suffix, or clear both to use only color. Choose windows and save. Run `/prism check`, compare the ID and run `/prism apply`. Test on fresh output. Use `/prism baseline` to inspect the display hook and its decoration count. Clear with `/prism clear`. Old lines may retain decorations.
+
+- All groups start disabled. Saved groups apply across characters. The first enabled group wins for an identical entry. Use **Individual overrides** for exceptions. These are whole-word text matches, including in quoted speech. A staff title can bracket a following capitalized name. Only the matched title gets its gradient unless the full phrase is entered. An alert cannot verify staff identity or detect arbitrary script checks.
+- People colors precede ordinary string highlights. Genie Names and MonsterBold have higher priority. Prism leaves them untouched. Identical conflicting highlight patterns can block apply. Room supports colors only. Emoji support depends on the client and fonts. Use ASCII or stars as a fallback.
+- Decorations operate on display copies in Game, Combat and Thoughts. Echoes and images are skipped. A marker that would split a link is skipped. No script input, commands or game relationships are changed. No automatic targeting or creature-state tracking.
+- Back up the JSON before upgrading. An older editor can drop People settings on save. If rolling back, clear with the new plugin loaded, close the editor, unload Prism, restore the previous DLL and matching JSON, then check and apply. If a reload leaves unowned rules in separate blocks, recovery may refuse them. Do not delete unrelated rules.
+
 ### Find and edit items
 
 **Catalog lookup** reads your Inventory View scan. If the list is empty, use **Load XML** to select `InventoryView.xml` from your Genie data folder. Search by description or container. Filter by character, Weapons, Armor, Ammo, Containers or Color suggestions. Categories are estimated from item names and nesting. Try **All items** if an item is missing.

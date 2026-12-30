@@ -15,7 +15,8 @@ internal static partial class Palette
         }
         internal Action StageDisplay(List<Paint> paints){
             var choices=paints.Where(p=>p.Rank>=0&&p.Shade==0).ToArray();
-            var next=choices.Length==0?null:new Display(this,choices);
+            var badges=paints.Select(p=>p.Badge).OfType<Person>().ToArray();
+            var next=choices.Length==0&&badges.Length==0?null:new Display(this,choices,badges);
             return ()=>SwitchDisplay(next);
         }
 
@@ -24,7 +25,10 @@ internal static partial class Palette
         sealed class Display
         {
             readonly Session owner;
-            readonly Paint settings;
+            readonly Paint? settings;
+            readonly Dictionary<string,Person> badges;
+            readonly Regex? names;
+            int decorated;
             readonly Action<Action> post;
             readonly (Regex Rx,string Label,int Rank)[] rules;
             readonly List<INotifyCollectionChanged> sources=new();
@@ -32,12 +36,15 @@ internal static partial class Palette
             object? vm;
             int gameHits,combatHits;
             volatile string state="pending";
-            public string Status=>$"{state} (Game {gameHits}, Combat {combatHits})";
+            public string Status=>$"{state} (Game {gameHits}, Combat {combatHits}, decorated {decorated})";
             static Type Loaded(string name)=>AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(name)).FirstOrDefault(t=>t!=null)
                 ??throw new NotSupportedException("Missing display API "+name);
-            public Display(Session session,Paint[] paints){
+            public Display(Session session,Paint[] paints,Person[] people){
                 owner=session;
-                settings=paints[0];
+                settings=paints.FirstOrDefault();
+                badges=people.ToDictionary(p=>p.Text,StringComparer.OrdinalIgnoreCase);
+                if(people.Length>0)names=new Regex(@"\b(?:"+string.Join("|",badges.Keys.OrderByDescending(s=>s.Length).Select(Regex.Escape))+@")\b",
+                    RegexOptions.CultureInvariant|RegexOptions.IgnoreCase,TimeSpan.FromMilliseconds(50));
                 rules=paints.Select(p=>(new Regex(p.Pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50)),p.Number?$" ({p.Rank}/23)":"",p.Rank)).ToArray();
                 var type=Loaded("Avalonia.Threading.Dispatcher");
                 var ui=type.GetProperty("UIThread")!.GetValue(null)!;
@@ -66,7 +73,10 @@ internal static partial class Palette
                         var app=Loaded("Avalonia.Application").GetProperty("Current")!.GetValue(null)!;
                         vm=Get(Get(Get(app,"ApplicationLifetime"),"MainWindow"),"DataContext");
                         if(!ReferenceEquals(Get(vm,"Core"),owner.core))throw Unsupported();
-                        foreach(var pane in new[]{Get(vm,"GameText"),Get(Get(vm,"StreamTabs"),"Combat")}){
+                        var tabs=Get(vm,"StreamTabs");
+                        var panes=new List<object>{Get(vm,"GameText"),Get(tabs,"Combat")};
+                        if(badges.Values.Any(p=>p.Windows.Contains("thoughts")))panes.Add(Get(tabs,"Thoughts"));
+                        foreach(var pane in panes){
                             var lines=(IList)Get(pane,"Lines");
                             var row=lines.GetType().GetGenericArguments().Single();
                             if(lines.IsReadOnly||row.GetMethod("<Clone>$")==null||new[]{"Text","BoldSpans","Links","PresetSpans"}.Any(n=>row.GetProperty(n)?.CanWrite!=true))throw Unsupported();
@@ -83,8 +93,9 @@ internal static partial class Palette
                 try{
                     foreach(var row in e.NewItems!){
                         var text=(string)Get(row,"Text");
-                        if(text.Length>16384||!endings.Any(w=>text.Contains(w,StringComparison.OrdinalIgnoreCase))||
-                            (bool)Get(row,"IsEcho"))continue;
+                        if(text.Length>16384||(bool)Get(row,"IsEcho")||row.GetType().GetProperty("Image")?.GetValue(row)!=null)continue;
+                        bool damage=settings!=null&&!Same((string)Get(row,"Window"),"Thoughts")&&endings.Any(w=>text.Contains(w,StringComparison.OrdinalIgnoreCase));
+                        if(!damage&&!HasName(text))continue;
                         post(()=>Render(list,row,text,e.NewStartingIndex));
                     }
                 }catch(Exception ex){Fail(ex);}
@@ -96,12 +107,16 @@ internal static partial class Palette
                     while(index>=0&&(index>=list.Count||!ReferenceEquals(list[index],row)))index--;
                     if(index<0)return;
                     var hits=new List<(int Start,int End,string Label,int Rank)>();
-                    foreach(var (rx,label,rank) in rules)
+                    if(!Same((string)Get(row,"Window"),"Thoughts"))foreach(var (rx,label,rank) in rules)
                         foreach(Match m in rx.Matches(text)){
                             var g=m.Groups[1];
                             hits.Add((g.Index,g.Index+g.Length,g.Value.Contains('/')?"":label,rank));
                         }
-                    if(hits.Count==0)return;
+                    if(hits.Count==0){
+                        var changed=Decorate(row,text,new());
+                        if(changed!=row&&owner.display==this&&ReferenceEquals(list[index],row))list[index]=changed;
+                        return;
+                    }
                     hits.Sort((a,b)=>a.Start.CompareTo(b.Start));
                     var areas=new List<(int Start,int End,int Rank)>();
                     var bold=row.GetType().GetProperty("BoldSpans")!.GetValue(row) as IEnumerable;
@@ -114,11 +129,11 @@ internal static partial class Palette
                                 left=a;right=b;break;
                             }
                         }
-                        if(settings.Area=="Result"){
+                        if(settings!.Area=="Result"){
                             areas.Add((left,right,hit.Rank));continue;
                         }
                         areas.Add((hit.Start,hit.End,hit.Rank));
-                        if(settings.Area!="Location")continue;
+                        if(settings!.Area!="Location")continue;
                         int end=right>hit.End?right:text.Length;
                         int next=hits.FindIndex(h=>h.Start>hit.Start);
                         if(next>=0)end=Math.Min(end,hits[next].Start);
@@ -141,7 +156,7 @@ internal static partial class Palette
                     var ranges=new List<InkRange>();
                     foreach(var area in areas){
                         int first=area.Start+Shift(area.Start),last=area.End+Shift(area.End);
-                        if(!settings.Gradient){ranges.Add(new(first,last,area.Rank,0));continue;}
+                        if(!settings!.Gradient){ranges.Add(new(first,last,area.Rank,0));continue;}
                         int n=0;
                         for(int j=first;j<last;){
                             int len=System.Globalization.StringInfo.GetNextTextElementLength(result.AsSpan(j,last-j));
@@ -180,9 +195,65 @@ internal static partial class Palette
                     }
                     if(owner.display!=this||!ReferenceEquals(list[index],row))return;
                     ink.Add(result,ranges);
-                    list[index]=copy;
+                    list[index]=Decorate(copy,result,ranges);
                     if(Same((string)Get(row,"Window"),"Combat"))combatHits+=hits.Count;else gameHits+=hits.Count;
                 }catch(Exception ex){Fail(ex);}
+            }
+            static readonly HashSet<string> staffTitles=new(StringComparer.OrdinalIgnoreCase){"GameMaster","Game Master","GameHost","Game Host"};
+            static readonly Regex staffName=new(@"\G +\p{Lu}[\p{L}’'-]{1,39}\b",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50));
+            bool HasName(string text){
+                try{return names?.IsMatch(text)==true;}catch(RegexMatchTimeoutException){return false;}
+            }
+            object Decorate(object row,string text,List<InkRange> ranges){
+                if(names==null)return row;
+                var edits=new List<(int a,int b,string left,string right)>();
+                var window=(string)Get(row,"Window");
+                try{
+                    foreach(Match m in names.Matches(text)){
+                        if(edits.Count>0&&edits[^1].b>m.Index)continue;
+                        if(!badges.TryGetValue(m.Value,out var p)||!p.Windows.Any(w=>Same(w,window)))continue;
+                        int a=m.Index,b=a+m.Length;
+                        // Bracket a title and a following capitalized name together.
+                        if(staffTitles.Contains(p.Text)){
+                            var next=staffName.Match(text,b);
+                            if(next.Success)b+=next.Length;
+                        }
+                        if(ranges.Any(r=>r.Start<b&&r.End>a))continue;
+                        var left=p.Prefix==""?"":p.Prefix+" ";
+                        var right=p.Suffix==""?"":" "+p.Suffix;
+                        if(text.AsSpan(0,a).EndsWith(left)&&text.AsSpan(b).StartsWith(right))continue;
+                        edits.Add((a,b,left,right));
+                        if(edits.Count>64)return row;
+                    }
+                }catch(RegexMatchTimeoutException){return row;}
+                if(edits.Count==0)return row;
+                // UTF-16 offsets are what Genie uses for hyperlinks and formatting.
+                int Offset(int pos,bool start)=>pos+edits.Sum(e=>
+                    (e.a<pos||start&&e.a==pos?e.left.Length:0)+(e.b<pos||start&&e.b==pos?e.right.Length:0));
+                var copy=Clone(row);
+                foreach(string key in new[]{"Links","PresetSpans","BoldSpans"}){
+                    var prop=row.GetType().GetProperty(key)!;
+                    if(prop.GetValue(row) is not IEnumerable spans)continue;
+                    var parts=new List<object>();
+                    foreach(var span in spans){
+                        int a=(int)Get(span,"Start"),b=a+(int)Get(span,"Length");
+                        if(a<0||b<a||b>text.Length)return row;
+                        if(key=="Links"&&edits.Any(e=>e.a>a&&e.a<b||e.b>a&&e.b<b))return row;
+                        var item=Clone(span);
+                        Set(item,"Start",Offset(a,true));
+                        Set(item,"Length",Math.Max(0,Offset(b,false)-Offset(a,true)));
+                        parts.Add(item);
+                    }
+                    var array=Array.CreateInstance(prop.PropertyType.GetGenericArguments().Single(),parts.Count);
+                    for(int i=0;i<parts.Count;i++)array.SetValue(parts[i],i);
+                    prop.SetValue(copy,array);
+                }
+                string result=text;
+                foreach(var e in edits.AsEnumerable().Reverse())result=result.Insert(e.b,e.right).Insert(e.a,e.left);
+                Set(copy,"Text",result);
+                if(ranges.Count>0)ink.Add(result,ranges.Select(r=>r with{Start=Offset(r.Start,true),End=Offset(r.End,false)}).ToList());
+                decorated+=edits.Count;
+                return copy;
             }
             static object Clone(object item)=>item.GetType().GetMethod("<Clone>$")!.Invoke(item,null)!;
             static void Set(object item,string key,object value)=>item.GetType().GetProperty(key)!.SetValue(item,value);

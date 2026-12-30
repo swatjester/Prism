@@ -43,8 +43,14 @@ internal static partial class Palette
             if(p.Rank>=0)regexField.SetValue(rule,new CombatInk(p));
             incoming.Add(rule);
         }
-        int at=Array.FindIndex(before,Own);
-        retained.InsertRange(at<0?retained.Count:at,incoming);
+        // Give People the first string-color pass without moving existing equipment
+        // ahead of the user's own rules. Only live, unchanged references qualify.
+        int at=Array.FindIndex(before,r=>Own(r)&&!session.People.Contains(r));
+        int slot=at<0?retained.Count:before.Take(at).Count(r=>!Own(r));
+        var priority=new HashSet<object>(ReferenceEqualityComparer.Instance);
+        for(int i=0;i<incoming.Count;i++)if(paints[i].Social!=null)priority.Add(incoming[i]);
+        retained.InsertRange(slot,incoming.Where(r=>!priority.Contains(r)));
+        retained.InsertRange(0,incoming.Where(r=>priority.Contains(r)));
         var after=retained.ToArray();
         var next=Session.Prepare(incoming.Cast<object>());
         var switchDisplay=session.StageDisplay(paints);
@@ -76,7 +82,7 @@ internal static partial class Palette
             if(removing.Any(r=>!Own(r))||!session.Current()||!ReferenceEquals(field.GetValue(engine),after))
                 throw new InvalidOperationException("Context changed during repaint. Check baseline.");
             switchDisplay();
-            session.Published(next);
+            session.Published(next);session.People=priority;
         }catch(Exception failure){
             if(started){
                 var current=field.GetValue(engine);

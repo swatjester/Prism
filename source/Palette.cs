@@ -5,7 +5,7 @@ internal static partial class Palette
 {
     const string Tag="PrismEquip01";
     public record Item(string Text,string Window,string[] Colors,bool ArrowForms=false,bool WholePhrase=false,string Background="",string? Brief=null,bool AllowShort=false,bool Sharp=false);
-    public record Paint(string Pattern,string Color,string[] Windows,string Background="",bool Number=false,int Rank=-1,string Area="Result",int Shade=0,bool Gradient=false);
+    public record Paint(string Pattern,string Color,string[] Windows,string Background="",bool Number=false,int Rank=-1,string Area="Result",int Shade=0,bool Gradient=false,Person? Badge=null,string? Social=null);
     public static List<Paint> Generate(string json)=>Generate(json,out _);
     public static List<Paint> Generate(string json,out int limit)
     {
@@ -16,7 +16,7 @@ internal static partial class Palette
         using var doc=JsonDocument.Parse(json);
         if(doc.RootElement.ValueKind==JsonValueKind.Object){
             var root=doc.RootElement;
-            CombatRules(root,output);
+
             var version=root.GetProperty("Version").GetInt32();
             if(version is 7 or 8){
                 quality=root.GetProperty("Quality").GetInt32();
@@ -25,6 +25,8 @@ internal static partial class Palette
                     throw new FormatException("Invalid quality or application limit.");
             }else if(version!=6)
                 throw new FormatException("Unsupported Prism configuration.");
+            PeopleRules(root,output,quality);
+            CombatRules(root,output);
             json=doc.RootElement.GetProperty("Rules").GetRawText();
         }
         foreach(var (item,brief) in Forms(JsonSerializer.Deserialize<Item[]>(json) ?? throw new FormatException("Expected an array")))

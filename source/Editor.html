@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Prism • Equipment colors</title>
+<title>Prism • Equipment &amp; people</title>
 <style>
 *{box-sizing:border-box}body{background:#0d1018;color:#e9edf6;font:15px system-ui;margin:4vh auto;padding:0 4%;max-width:1360px}header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:28px;letter-spacing:-1px}h1 b{color:#ba9cff}h2,small{font:600 12px system-ui;letter-spacing:1.5px;text-transform:uppercase;color:#acb7cb}main{display:grid;grid-template-columns:minmax(300px, 1fr) minmax(400px,1.45fr);gap:20px;margin:20px 0}section{background:#161c29;padding:20px;border:1px solid #30384c;border-radius:16px}button,select,input,.file{font:inherit;background:#21293b;color:inherit;border:1px solid #39435a;border-radius:8px;padding:9px;max-width:100%}button,.file,select{cursor:pointer}button:hover,.file:hover,.selected{border-color:#bf9cff;background:#302a47}.primary{background:#c6afff;color:#201431;font-weight:700}.primary:hover{background:#dacaff}p,footer{line-height:1.55;color:#adbbd1;font-size:14px}#items,#rules{overflow:auto;max-height:47vh}#items button,#rules button{display:block;text-align:left;width:100%;margin:6px 0;overflow-wrap:anywhere}#items .meta{display:block;color:#aebbd5;font-size:12px;margin-top:6px}#preview{font:600 23px/1.5 Consolas,monospace;background:#080a10;padding:22px;border-radius:10px;margin:14px 0;overflow-wrap:anywhere;white-space:pre-wrap}#phrase,#search{width:100%;margin:8px 0}input[type=color]{padding:2px;height:39px;width:49px;cursor:pointer}#stops{margin:12px 0}#message{color:#ffe39d}hr{border:0;border-top:1px solid #31394c;margin:20px 0}#count{float:right}a{color:#c7afff}@media(max-width:820px){main{grid-template-columns:1fr}}
 .caution{position:relative;color:#ffda90;border-color:#927546;font:bold 14px system-ui;border-radius:50%;padding:0;width:22px;height:22px}
@@ -57,8 +57,14 @@ button:disabled{opacity:.52;cursor:default}
 #bulkOpen{margin-top:8px}
 #configPath{flex:1 1 18rem;min-width:0;font-family:monospace;color:#a6e9dc}
 #destination{margin:6px 0 12px;font-size:14px}
+#peoplePanel{padding:16px;background:#111620;border:1px solid #34394a;border-radius:12px;margin-bottom:12px}
+#peoplePanel .row{margin:10px 0}#peoplePanel select,#groupName{flex:1;min-width:0;max-width:100%}
+#members{width:100%;margin-top:6px;background:#20273a;color:inherit;border:1px solid #40495f;border-radius:8px;padding:10px;font:inherit;resize:vertical}
+#peoplePanel small{display:block;letter-spacing:normal;text-transform:none;font-size:13px;line-height:1.5;font-weight:400;overflow-wrap:anywhere}
+#peoplePanel select{max-width:100%}#peoplePanel textarea{display:block}#prefix10,#suffix10{width:105px}#peopleSample{background:#070910;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+#badgeChoices button{padding:5px 8px}#peoplePanel [hidden]{display:none}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.13 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.9.13-social / Equipment &amp; people</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -87,6 +93,21 @@ button:disabled{opacity:.52;cursor:default}
 <section><h2>Startup</h2>
 <label><input type=checkbox id=autoApply> Auto-apply saved highlights at the first game prompt</label>
 <p id=autoState role=status></p>
+<details id=peoplePanel>
+<summary>People &amp; alerts</summary>
+<div class=row><select id=groupList aria-label="Group"></select><button id=groupAdd>New group</button><button id=groupRemove>Delete</button></div>
+<div id=groupFields>
+<div class=row><input id=groupName maxlength=60 aria-label="Group name"><label><input type=checkbox id=groupEnabled> Enabled</label></div>
+<label>Names or exact phrases, one per line<textarea id=members rows=3 placeholder="Enter names here"></textarea></label>
+<div id=friendTools class=row><select id=friendMood aria-label="Observed demeanor"></select><button id=addFriends>Add names</button></div>
+<small id=friendHelp></small>
+<div class=row><select id=personPalette aria-label="People gradient"></select><label>Solid <input type=color id=personSolid></label></div>
+<div class=row><label>Prefix <input id=prefix10 maxlength=32></label><label>Suffix <input id=suffix10 maxlength=32></label></div>
+<div id=badgeChoices class=row></div>
+<div class=row id=personWindows></div>
+<div id=peopleSample></div>
+<small>Room shows colors only. First enabled group wins for duplicate entries. Names apply across characters. Use full names for individual matches. Titles and alerts can match chat.</small>
+</div></details>
 <details id=combatPanel style="padding:16px;background:#111620;border:1px solid #34394a;border-radius:12px">
 <summary style="font-weight:700;cursor:pointer">Combat damage</summary>
 <p><label><input type=checkbox id=combatEnabled> Color damage in Game and Combat</label></p>
@@ -718,6 +739,88 @@ $('copyPath').onclick=async()=>{
   msg('Press Ctrl+C to copy the selected path, then paste it into File name.');
  }
 };
+const scopes10={main:'Game',room:'Room',combat:'Combat',thoughts:'Thoughts'};
+function newGroup(Name,Prefix='',color='#8DE3B0',Names=[],Suffix=Prefix){
+ return {Name,Prefix,Suffix,Names,Enabled:false,Colors:[color],Sharp:false,Background:'',Windows:Object.keys(scopes10)};
+}
+function starters10(){return [newGroup('Individual overrides'),newGroup('GameMasters','🚨','#FF7474',['GameMaster','Game Master']),newGroup('GameHosts','🔔','#FFD373',['GameHost','Game Host']),newGroup('Friends','💚','#7AEDAA',[],''),newGroup('Enemies','⚔️','#FF6578'),newGroup('Alerts','🚨','#FFBD51',['script check'])]}
+let people=starters10(),selected10=0;
+const observed=JSON.parse(decode('__FRIENDS__')||'{}');
+const current10=()=>people[selected10];
+const names10=s=>Array.from(new Set(s.split(/[\n,]/).map(n=>n.trim()).filter(Boolean)));
+function validatePeople(a){
+ const valid=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
+ const printable=(s,n)=>typeof s==='string'&&s.length<=n&&!/[\x00-\x1f\x7f-\x9f]/.test(s);
+ if(!Array.isArray(a)||a.length>64||a.some(g=>!g||!printable(g.Name,60)||!g.Name.trim()||!printable(g.Prefix,32)||!printable(g.Suffix,32)||
+  typeof g.Enabled!=='boolean'||typeof g.Sharp!=='boolean'||!Array.isArray(g.Names)||g.Names.length>256||
+  g.Names.some(n=>!printable(n,80)||!/^[\p{L}\p{Nd}_](?:.*[\p{L}\p{Nd}_])?$/u.test(n))||!Array.isArray(g.Colors)||!g.Colors.length||g.Colors.length>10||!g.Colors.every(valid)||
+  g.Background!==''&&!valid(g.Background)||!Array.isArray(g.Windows)||!g.Windows.length||g.Windows.some(w=>!Object.hasOwn(scopes10,w))))
+   throw Error('Check People groups. Choose windows and enter names or phrases up to 80 characters starting and ending with a letter or digit.');
+ if(new Set(a.filter(g=>g.Enabled).flatMap(g=>g.Names.map(n=>n.toLowerCase()))).size>512)throw Error('Limit People to 512 entries.');
+ return a;
+}
+function socialCost(){
+ const seen=new Set();let n=0;
+ for(const g of people)if(g.Enabled)for(const name of g.Names){
+  const k=name.toLowerCase();if(seen.has(k))continue;seen.add(k);
+  n+=g.Colors.length===1?1:cost([{...g,Text:name}]);
+ }
+ return n;
+}
+function sample10(){
+ const g=current10();if(!g)return;
+ const box=$('peopleSample'),v=document.createElement('span');
+ paint(v,g.Names[0]||'Example',g.Colors,g.Background,g.Sharp);
+ box.replaceChildren(g.Prefix+' ',v,' '+g.Suffix);
+}
+function showPeople(){
+ const list=$('groupList');list.replaceChildren();
+ people.forEach((g,i)=>list.add(new Option((g.Enabled?'✓ ':'')+g.Name+' ('+g.Names.length+')',String(i))));
+ const g=current10();$('groupFields').hidden=$('groupRemove').disabled=!g;
+ $('groupAdd').disabled=people.length>=64;
+ if(!g)return;
+ list.value=String(selected10);$('groupName').value=g.Name;$('groupEnabled').checked=g.Enabled;
+ $('members').value=g.Names.join('\n');$('prefix10').value=g.Prefix;$('suffix10').value=g.Suffix;
+ $('personSolid').value=g.Colors[0];
+ const sel=$('personPalette');sel.replaceChildren();
+ sel.add(new Option('Choose a gradient…',''));
+ for(const t of templates())sel.add(new Option(t.Name,t.id));
+ sel.value=templates().find(t=>String(t.Colors)===String(g.Colors)&&!!t.Sharp===g.Sharp&&(t.Background||'')===g.Background)?.id||'';
+ const wins=$('personWindows');wins.replaceChildren();
+ for(const [id,label] of Object.entries(scopes10)){
+  const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.checked=g.Windows.includes(id);
+  b.onchange=()=>{if(!b.checked&&g.Windows.length===1){b.checked=true;return}g.Windows=b.checked?[...g.Windows,id]:g.Windows.filter(w=>w!==id)};
+  l.append(b,label);wins.append(l);
+ }
+ sample10();
+}
+function setupPeople(){
+ const moods=Object.keys(observed);
+ $('friendTools').hidden=!moods.length;
+ for(const m of moods)$('friendMood').add(new Option(m+' ('+observed[m].length+')',m));
+ function info(){
+  $('friendHelp').textContent=moods.length?'Review before adding to this group — '+observed[$('friendMood').value].join(', '):'Open Friends & Enemies in Genie, then reopen /prism edit to import names.';
+ }
+ $('friendMood').onchange=info;info();
+ $('addFriends').onclick=()=>{const g=current10();g.Names=names10([...g.Names,...observed[$('friendMood').value]].join('\n'));showPeople();budget()};
+ $('groupList').onchange=()=>{selected10=Number($('groupList').value);showPeople()};
+ $('groupAdd').onclick=()=>{selected10=people.push(newGroup('New group'))-1;showPeople()};
+ $('groupRemove').onclick=()=>{if(confirm('Delete this group from the draft?')){people.splice(selected10,1);selected10=0;showPeople();budget()}};
+ $('groupName').oninput=()=>current10().Name=$('groupName').value;
+ $('groupName').onchange=showPeople;
+ $('groupEnabled').onchange=()=>{current10().Enabled=$('groupEnabled').checked;showPeople();budget()};
+ $('members').oninput=()=>{current10().Names=names10($('members').value);sample10();budget()};
+ $('members').onchange=()=>{$('groupList').options[selected10].textContent=(current10().Enabled?'✓ ':'')+current10().Name+' ('+current10().Names.length+')'};
+ for(const [id,k] of [['prefix10','Prefix'],['suffix10','Suffix']])$(id).oninput=()=>{current10()[k]=$(id).value;sample10()};
+ for(const badge of ['🚨','🔔','💚','💩','⚔️','🏹','🩸','★','']){
+  const b=document.createElement('button');b.textContent=badge||'Clear';b.onclick=()=>{current10().Prefix=current10().Suffix=badge;showPeople()};$('badgeChoices').append(b);
+ }
+ $('personPalette').onchange=()=>{const t=templates().find(p=>p.id===$('personPalette').value);if(t){Object.assign(current10(),{Colors:[...t.Colors],Background:t.Background||'',Sharp:!!t.Sharp});showPeople();budget()}};
+ $('personSolid').onchange=()=>{Object.assign(current10(),{Colors:[$('personSolid').value],Background:'',Sharp:false});showPeople();budget()};
+ $('peoplePanel').ontoggle=()=>{if($('peoplePanel').open)showPeople()};
+ showPeople();
+}
+
 function start(){
  $('destination').textContent=old?'Genie found this file when the editor opened. Check the folder on your first Save.':'No configuration found. Add a rule, click Copy Path, then Save. Paste into File name and confirm. Already saved elsewhere? Use Import JSON first.';
  $('status').textContent='Choose InventoryView.xml to browse items.';
@@ -807,7 +910,7 @@ function draw(){
  filterDraft();budget();
 }
 function budget(){
- const total=cost(rules)+($('combatEnabled').checked?($('combatGradient').checked?168:24):0),limit=Number($('limit').value);
+ const total=cost(rules)+socialCost()+($('combatEnabled').checked?($('combatGradient').checked?168:24):0),limit=Number($('limit').value);
  $('count').textContent=rules.length+' items · '+total+' estimated highlights';
  $('budget').textContent=!$('limit').checkValidity()?'Enter a whole limit from 1 to 4096.':!total?'Empty draft. Use /prism clear to remove active highlights.':total>limit?'You can save. Apply blocked above '+limit+'. Try a lower quality.':total>256?'Large draft. Check scrolling speed after applying.':'Within apply limit. Run /prism check to verify.';
 
@@ -1006,7 +1109,7 @@ function readDraft(raw){
  const combat=data.Combat;
  if(combat!==undefined&&(combat==null||(combat.Scope!==undefined&&!['Phrase','Location','Result'].includes(combat.Scope))||(combat.Gradient!==undefined&&typeof combat.Gradient!=='boolean')||typeof combat?.Enabled!=='boolean'||typeof combat.Numbers!=='boolean'||!Array.isArray(combat.Stops)||combat.Stops.length!==6||!combat.Stops.every(x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x))))throw Error('Invalid combat settings.');
  const defaultWindow=canonicalWindows(data.DefaultWindow===undefined?standardWindows:data.DefaultWindow);
- return {a,g,q,l,hidden,defaultWindow,auto:data.AutoApply===true,combat};
+ return {people:validatePeople(data.People===undefined?starters10():data.People),a,g,q,l,hidden,defaultWindow,auto:data.AutoApply===true,combat};
 }
 function loadSaved(raw=baseline,importing=false){
  let d;
@@ -1016,7 +1119,7 @@ function loadSaved(raw=baseline,importing=false){
   return msg('Startup file could not load. '+e.message+' Use Import JSON to recover a copy. The original is protected.');
  }
  const {a,g,q,l,hidden}=d;setWindowDefault(d.defaultWindow);configureCombat(d.combat);hiddenDefaults=hidden;$('autoApply').checked=d.auto;if(!importing)initialAuto=d.auto;showAuto();
- $('quality').value=q;$('limit').value=l;custom=g;palettes();
+ $('quality').value=q;$('limit').value=l;custom=g;people=d.people;selected10=0;showPeople();palettes();
  $('ruleSearch').value='';rules=a;dirty=false;edit(a.length?0:-1);
  if(locked){baseline='';target=null;locked=false}
  if(present)capture();
@@ -1027,7 +1130,7 @@ let target=null,busy=false;
 const undoStack=[],redoStack=[];
 let present,clean,group=null;
 function draftObject(){
- return {Version:rules.some(r=>r.Brief)?8:7,Quality:Number($('quality').value),DefaultWindow:newWindow,ApplyLimit:Number($('limit').value),Rules:rules,Gradients:custom,HiddenDefaults:hiddenDefaults,AutoApply:$('autoApply').checked===true,Combat:readCombat()};
+ return {Version:rules.some(r=>r.Brief)?8:7,Quality:Number($('quality').value),DefaultWindow:newWindow,ApplyLimit:Number($('limit').value),Rules:rules,Gradients:custom,HiddenDefaults:hiddenDefaults,AutoApply:$('autoApply').checked===true,People:people,Combat:readCombat()};
 }
 function snapshot(){
  const data=JSON.stringify(draftObject());
@@ -1062,7 +1165,7 @@ function moveHistory(from,to){
  if(busy||locked||!from.length||($('templateDialog').open||$('bulkDialog').open))return;
  const step=from.pop(),d=JSON.parse(step.data);
  to.push(present);group=null;
- custom=d.Gradients;hiddenDefaults=d.HiddenDefaults;rules=d.Rules;
+ custom=d.Gradients;people=d.People;selected10=0;showPeople();hiddenDefaults=d.HiddenDefaults;rules=d.Rules;
  $('quality').value=d.Quality;$('limit').value=step.limit;
  $('autoApply').checked=d.AutoApply;showAuto();setWindowDefault(d.DefaultWindow);configureCombat(d.Combat);
  dirty=false;palettes();
@@ -1093,6 +1196,7 @@ $('file').onchange=async e=>{if(e.target.files[0]){parse(await e.target.files[0]
 $('search').oninput=$('who').onchange=$('filter').onchange=list;
 async function save(mode){
  if(busy)return;
+ try{validatePeople(people)}catch(e){return msg(e.message)}
  if(locked)return msg('Import a valid configuration before saving.');
  if(new Set(rules.map(r=>r.Text.toLowerCase())).size!==rules.length)return msg('Resolve duplicate rules before saving.');
  if(dirty)return msg('Click Add rule or Update rule to commit the pending item before saving.');
@@ -1147,6 +1251,6 @@ document.addEventListener?.('click',e=>{if(!$('exportOptions').hidden&&!$('expor
 $('save').onclick=()=>save('save');
 $('saveAs').onclick=()=>{exportOpen(false,true);return save('as')};
 $('download').onclick=()=>{exportOpen(false,true);return save('download')};
-start();
+setupPeople();start();
 present=snapshot();clean=present.data;indicate();
 </script>

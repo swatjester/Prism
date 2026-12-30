@@ -14,7 +14,7 @@ echo '[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]' >>out/Contract.c
 "${csc[@]}" @build/plugin.rsp -reference:out/Genie.Plugins.Abstractions.dll "${refs[@]}"
 sha256sum Prism.dll
 for test in BriefChecks StartupChecks; do
-  "${csc[@]}" -nostdlib+ -nullable:enable -out:out/check.dll "${refs[@]}" CompilerInputs.cs source/{Brief,Palette,Combat,Startup}.cs "tests/$test.cs.txt"
+  "${csc[@]}" -nostdlib+ -nullable:enable -out:out/check.dll "${refs[@]}" CompilerInputs.cs source/{Brief,Palette,Combat,Startup,People}.cs "tests/$test.cs.txt"
   echo '{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' >out/check.runtimeconfig.json
   "$DOTNET_ROOT/dotnet" out/check.dll
 done

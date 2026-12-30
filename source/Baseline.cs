@@ -37,6 +37,15 @@ internal static partial class Palette
             Get(r,"ClassName"),Get(r,"Pattern"),Get(r,"ForegroundColor"),Get(r,"BackgroundColor"),
             Get(r,"MatchType"),Get(r,"CaseSensitive"),Get(r,"IsEnabled"),Get(r,"Scope"),
             Get(r,"SoundFile"),Get(r,"Speak"),Items(r,"Windows").Cast<string>().Order().ToArray()});
+        internal HashSet<object> People=new(ReferenceEqualityComparer.Instance);
+        internal void ReportNames(List<Paint> paints,Action<string> echo){
+            var matches=paints.Select(p=>p.Social).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if(matches.Count==0)return;
+            try{
+                var count=Items(Get(core,"NameHighlights"),"Rules").Count(r=>matches.Contains((string)Get(r,"Name")));
+                if(count!=0)echo($"[Prism] {count} matching Genie Names entries may override People colors. Existing Names left intact.");
+            }catch(NotSupportedException){echo("[Prism] Could not check Genie Names priority.");}
+        }
         internal bool Mine(object r)=>owned.TryGetValue(r,out var stamp)&&stamp==Stamp(r);
         internal string[] Baseline(){
             var h=Get(core,"Highlights");
@@ -67,7 +76,7 @@ internal static partial class Palette
             changed?.RemoveEventHandler(classes,(Action)OnChanged);
             changed=null;
         }
-        public void Dispose(){pending=null;SwitchDisplay(null);StopWatching();owned.Clear();engine=classes=null;}
+        public void Dispose(){pending=null;SwitchDisplay(null);StopWatching();owned.Clear();People.Clear();engine=classes=null;}
         internal void Create(){
             var c=classes!;
             if(Has(c)||References(core).Values.Any(a=>a.Any(n=>Same(n,Tag))))
@@ -115,7 +124,7 @@ internal static partial class Palette
                 }
                 var live=Items(h,"RuleSnapshot");
                 if(paints.Count==0&&display==null&&!live.Any(Mine)){
-                    owned.Clear();
+                    owned.Clear();People.Clear();
                     return "No session rules to clear. "+Cleanup();
                 }
                 if(paints.Count>0&&Has(c)&&!Active(c,Tag))

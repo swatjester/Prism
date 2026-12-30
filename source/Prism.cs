@@ -5,7 +5,7 @@ public sealed class Prism : IGeniePlugin
 {
     public string Id => "prism";
     public string Name => "Prism";
-    public string Version => "0.9.13";
+    public string Version => "0.9.13-social";
     public string Author => "Codex";
     public string Description => "Per-letter equipment highlights. Type /prism help.";
     public string MinHostVersion => "5.0.0";
@@ -14,11 +14,11 @@ public sealed class Prism : IGeniePlugin
     Session session=null!;
     public void Initialize(IPluginHost h){host=h;session=new Session(h);ShowHelp();}
     void ShowHelp(){
-        host.Echo($"[Prism {Version}] Equipment colors");
+        host.Echo($"[Prism {Version}] Equipment and people");
         host.Echo("/prism check — Validate saved rules and check live conflicts.");
         host.Echo("/prism recover — Preview legacy highlight recovery.");
         host.Echo("/prism apply — Apply saved colors to this session.");
-        host.Echo("/prism edit — Edit colors and the auto-apply setting.");
+        host.Echo("/prism edit — Edit colors, People & alerts and auto-apply.");
         host.Echo("/prism auto [on|off] — Check or save auto-apply, even offline.");
         host.Echo("/prism clear — Remove this session’s Prism highlights.");
         host.Echo("/prism baseline — Show highlight counts and class states.");
@@ -41,7 +41,11 @@ public sealed class Prism : IGeniePlugin
         return json;
     }
     public string OnGameText(string text,string stream)=>text;
-    public void OnXml(string xml){}
+    readonly FriendCapture friends=new();
+    public void OnXml(string xml){
+        if(Enabled)lock(friends)friends.Feed(host.State.CharacterName??"",xml);
+    }
+    string FriendSnapshot(){lock(friends)return friends.Snapshot(host.State.CharacterName??"");}
     public void OnCommandSent(string command){}
     public void OnVariableChanged(string name,string value){}
     // Run on the same Genie event loop as manual input, after profile loading.
@@ -56,11 +60,11 @@ public sealed class Prism : IGeniePlugin
         var text=File.ReadAllText(path);
         return string.IsNullOrWhiteSpace(text)?"INVALID EMPTY FILE":text;
     }
-    public static string Render(string xml,string json)
+    public static string Render(string xml,string json,string people="{}")
     {
         using var reader=new StreamReader(typeof(Prism).Assembly.GetManifestResourceStream("Editor.html")!);
         static string Encode(string s)=>Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(s));
-        return reader.ReadToEnd().Replace("__CAT__",Encode(xml)).Replace("__OLD__",Encode(json)).Replace("__CONFIG_PATH__",Encode(ConfigPath));
+        return reader.ReadToEnd().Replace("__FRIENDS__",Encode(people)).Replace("__CAT__",Encode(xml)).Replace("__OLD__",Encode(json)).Replace("__CONFIG_PATH__",Encode(ConfigPath));
     }
     public string? OnInput(string input)
     {
@@ -99,7 +103,7 @@ public sealed class Prism : IGeniePlugin
                 Directory.CreateDirectory(folder);
                 var page=Path.Combine(folder,"Editor.html");
                 var exists=File.Exists(path);
-                File.WriteAllText(page,Render(xml,exists?NonEmpty(path):""));
+                File.WriteAllText(page,Render(xml,exists?NonEmpty(path):"",FriendSnapshot()));
                 if(!exists)host.Echo("[Prism] "+MissingConfig(path));
                 host.Echo("[Prism] Local editor "+page+" · catalog "+catalog);
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page){UseShellExecute=true});
@@ -140,6 +144,7 @@ public sealed class Prism : IGeniePlugin
             }
             if(rules.Count>256)host.Echo("[Prism] Large set. Watch for slow scrolling. Use /prism clear if needed.");
             if(op=="check")session.Check(rules);
+            session.ReportNames(rules,host.Echo);
             if(rules.Any(p=>p.Rank>=0))host.Echo($"[Prism] Game + Combat severity 0–23 · numbers {(rules.Any(p=>p.Number)?"on":"off")} · check /prism baseline for display status.");
             var result=op=="check"?"Validated only.":Install(rules);
             if(op!="clear"){

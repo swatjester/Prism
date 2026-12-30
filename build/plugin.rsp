@@ -10,6 +10,7 @@
 CompilerInputs.cs
 source/Baseline.cs
 source/Palette.cs
+source/People.cs
 source/Startup.cs
 source/Brief.cs
 source/Prism.cs
