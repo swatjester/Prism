@@ -178,6 +178,10 @@ In `/prism edit`, expand **Combat damage** and enable **Color damage in Game and
 
 **Per-letter gradient** is optional and starts off. It cycles through seven shades of the hit's severity color. Solid combat colors use 24 highlights. Gradients use 168. Check the editor estimate before saving.
 
+**Critical effects** lets you turn on Blood and Stun independently. Existing configurations leave both off. Pick four colors for each effect. Plain covers ungraded wording, such as “stunning it”. Light, Moderate and Severe follow explicit cues such as “lightly”, “moderately” and “severely”. A light stun stays light even after an annihilating strike. Each switch adds four highlights, or 28 with per-letter color. Both enabled total 32 solid or 224 per-letter combat highlights.
+
+In Game and Combat, the effect colors replace only the matched phrase in Damage Result, or add that phrase to Damage Phrase and Damage Phrase + Location. Numbers and locations keep their normal hit colors. Matching requires a recognized hit in the same line. It skips parenthetical commentary and stops at the sentence boundary. Quoted combat, ambiguous text and unfamiliar wording can produce misses or false positives. These are visual cues for the displayed hit, including incoming hits. Prism does not infer a bleed from a cut, track conditions, or calculate duration. The editor examples are synthetic.
+
 Existing configurations default to Damage Result and retain the previous enable, numbering and palette choices. The new controls apply to new hits in Game and Combat. No community settings package or changes to Genie are required.
 
 Save to your active JSON. Prism colors the displayed copy of a hit. Script and trigger input stays unchanged. Missing or ambiguous gold spans fall back to the phrase. The location option recognizes common English body parts and may miss unusual wording.

@@ -57,8 +57,13 @@ button:disabled{opacity:.52;cursor:default}
 #bulkOpen{margin-top:8px}
 #configPath{flex:1 1 18rem;min-width:0;font-family:monospace;color:#a6e9dc}
 #destination{margin:6px 0 12px;font-size:14px}
+#effects10>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 16px}
+#effects10>div label{font-size:12px;text-align:center;color:#bec9dc}
+#effects10 input[type=color]{width:100%;display:block;cursor:pointer}
+#critSample{background:#080b13;padding:12px;border-radius:8px;font:14px/1.6 monospace;color:#FFD246}
+#critSample>div+div{margin-top:6px}
 </style>
-<header><h1><b>◈ Prism</b> 0.9.13 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
+<header><h1><b>◈ Prism</b> 0.10.0 / Equipment colors</h1><div class=row><button id=importButton>Import JSON</button><input type=file hidden id=importDraft accept=".json">
 <div id=exportBox><button id=exportButton aria-controls=exportOptions aria-expanded=false>Export JSON <span aria-hidden=true>▾</span></button>
 <div id=exportOptions hidden><button id=saveAs>Save As…</button><button id=download>Download JSON</button></div></div>
 <button id=save class=primary>Save</button><button id=restore>Revert to Last Save</button></div></header>
@@ -95,6 +100,10 @@ button:disabled{opacity:.52;cursor:default}
 <p><label><input type=checkbox id=combatNumbers> Show damage level (n/23)</label></p>
 <div class=row><button id=tide97>Tide → red</button><button id=mist97>Silver → red</button></div>
 <div id=knots97 style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0;text-align:center"></div>
+<h2>Critical effects</h2>
+<p>Intensity follows the effect wording. Plain applies when severity is unstated.</p>
+<div id=effects10></div>
+<div id=critSample></div>
 <h2>Preview</h2>
 <div id=sample97 style="background:#090d15;padding:14px;border-radius:8px;font:16px/1.7 monospace"></div>
 <p style="margin-bottom:0">Applies to new hits in Game and Combat. Numbers are display only.</p>
@@ -807,7 +816,7 @@ function draw(){
  filterDraft();budget();
 }
 function budget(){
- const total=cost(rules)+($('combatEnabled').checked?($('combatGradient').checked?168:24):0),limit=Number($('limit').value);
+ const total=cost(rules)+($('combatEnabled').checked?((24+4*Object.values(critical10).filter(v=>v.on.checked).length)*($('combatGradient').checked?7:1)):0),limit=Number($('limit').value);
  $('count').textContent=rules.length+' items · '+total+' estimated highlights';
  $('budget').textContent=!$('limit').checkValidity()?'Enter a whole limit from 1 to 4096.':!total?'Empty draft. Use /prism clear to remove active highlights.':total>limit?'You can save. Apply blocked above '+limit+'. Try a lower quality.':total>256?'Large draft. Check scrolling speed after applying.':'Within apply limit. Run /prism check to verify.';
 
@@ -922,22 +931,58 @@ const wells97=ranks97.map(rank=>{
  w.type='color'; w.style.width='100%'; w.title='Level '+rank;
  l.append(w,String(rank)); $('knots97').append(l); w.oninput=preview97;return w;
 });
-function readCombat(){return {Scope:$('combatScope').value,Gradient:$('combatGradient').checked,Enabled:$('combatEnabled').checked,Numbers:$('combatNumbers').checked,Stops:wells97.map(w=>w.value)}}
+const critical10={};
+for(const [key,label,defaults] of [
+ ['Bleed','Blood · bleeding',['#FC666A','#D48B93','#FF515B','#FF183B']],
+ ['Stun','Stun · violet to electric yellow',['#BC99FA','#92A4CF','#A77BFF','#FFF370']]
+]){
+ const box=$('effects10'),l=document.createElement('label'),on=document.createElement('input'),grid=document.createElement('div');
+ on.type='checkbox';on.id='enable'+key;on.onchange=()=>{preview97();budget()};l.append(on,' '+label);box.append(l,grid);
+ const wells=['Plain','Light','Moderate','Severe'].map((name,i)=>{
+  const item=document.createElement('label'),w=document.createElement('input');
+  w.type='color';w.title=key+' · '+name;w.oninput=preview97;item.append(w,name);grid.append(item);return w;
+ });
+ critical10[key]={on,wells,defaults};
+}
+function readEffects(){
+ return Object.fromEntries(Object.entries(critical10).map(([key,{on,wells}])=>[key,{Enabled:on.checked===true,Colors:wells.map(w=>w.value)}]));
+}
+function readCombat(){return {...readEffects(),Scope:$('combatScope').value,Gradient:$('combatGradient').checked,Enabled:$('combatEnabled').checked,Numbers:$('combatNumbers').checked,Stops:wells97.map(w=>w.value)}}
 function preview97(){
  const c=readCombat(), box=$('sample97');box.replaceChildren();
  $('combatNumbers').disabled=!c.Enabled;
+ const crit=$('critSample');crit.replaceChildren();
+ for(const {on,wells} of Object.values(critical10)){on.disabled=!c.Enabled;for(const w of wells)w.disabled=!c.Enabled||!on.checked}
+ crit.hidden=!c.Enabled||!(c.Bleed.Enabled||c.Stun.Enabled);
  const samples=[[0,'harmless hit'],[5,'hard hit'],[10,'powerful strike'],[15,'demolishing hit'],[17,'devastating hit'],[18,'devastating hit', " (That’ll leave a mark!)"],[20,'obliterating hit'],[23,'apocalyptic strike']];
  for(const [rank,name,note] of samples){
   let k=Math.max(1,ranks97.findIndex(x=>x>=rank)),t=(rank-ranks97[k-1])/(ranks97[k]-ranks97[k-1]);
   const rgb=[1,3,5].map(n=>{const val=j=>parseInt(c.Stops[j].slice(n,n+2),16);return Math.round(val(k-1)*(1-t)+val(k)*t)});
-  const line=document.createElement('div');
-  function paint(text){
+  let line=document.createElement('div');
+  function paint(text,color=rgb){
    let i=0;
    for(const ch of c.Gradient?[...text]:[text]){
     const part=document.createElement('span'),k=c.Gradient?6-Math.abs(6-i++%12):3;
-    const tint=rgb.map(v=>Math.round(k<=3?v*(88+4*k)/100:v+(255-v)*(k-3)*0.1));
+    const tint=color.map(v=>Math.round(k<=3?v*(88+4*k)/100:v+(255-v)*(k-3)*0.1));
     part.style.color='rgb('+tint.join(',')+')';part.textContent=ch;line.append(part);
    }
+  }
+  if(!crit.hidden&&(rank===10||rank===23)){
+   const demo=document.createElement('div'),old=line;line=demo;
+   const base=text=>c.Scope==='Result'?paint(text):line.append(text);
+   base(rank===10?'The foot lands a ':'The foot lands an ');
+   paint(name+(c.Numbers?' ('+rank+'/23)':''));
+   base(' to the ');
+   const body=rank===10?'left arm':'chest';
+   if(c.Scope==='Phrase')line.append(body);else paint(body);
+   base(rank===10?', causing ':', leaving it ');
+   const special=(cfg,level,word)=>{
+    if(!cfg.Enabled)return base(word);
+    paint(word,[1,3,5].map(i=>parseInt(cfg.Colors[level].slice(i,i+2),16)));
+   };
+   special(c.Bleed,rank===10?1:3,rank===10?'a minor bleeder':'bleeding profusely');base(' and ');
+   special(c.Stun,rank===10?1:3,rank===10?'lightly stunning it':'severely stunning it');base('.');
+   crit.append(demo);line=old;
   }
   const phrase=name+(c.Enabled&&c.Numbers?' ('+rank+'/23)':'');
   if(rank===10||rank===23){
@@ -953,6 +998,10 @@ function preview97(){
 }
 function palette97(stops){wells97.forEach((w,i)=>w.value=stops[i]);preview97()}
 function configureCombat(c){
+ for(const [key,{on,wells,defaults}] of Object.entries(critical10)){
+  on.checked=c?.[key]?.Enabled===true;
+  wells.forEach((w,i)=>w.value=c?.[key]?.Colors[i]||defaults[i]);
+ }
  $('combatScope').value=c?.Scope??'Result';$('combatGradient').checked=c?.Gradient===true;
  $('combatEnabled').checked=c?.Enabled===true;$('combatNumbers').checked=c?.Numbers===true;palette97(c?.Stops||tide97Colors);
 }
@@ -1005,6 +1054,10 @@ function readDraft(raw){
  if(!legacy&&'AutoApply' in data&&typeof data.AutoApply!=='boolean')throw Error('AutoApply must be true or false.');
  const combat=data.Combat;
  if(combat!==undefined&&(combat==null||(combat.Scope!==undefined&&!['Phrase','Location','Result'].includes(combat.Scope))||(combat.Gradient!==undefined&&typeof combat.Gradient!=='boolean')||typeof combat?.Enabled!=='boolean'||typeof combat.Numbers!=='boolean'||!Array.isArray(combat.Stops)||combat.Stops.length!==6||!combat.Stops.every(x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x))))throw Error('Invalid combat settings.');
+ for(const key of ['Bleed','Stun']){
+  const effect=combat?.[key];
+  if(effect!==undefined&&(!effect||typeof effect.Enabled!=='boolean'||!Array.isArray(effect.Colors)||effect.Colors.length!==4||!effect.Colors.every(v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v))))throw Error('Invalid '+key+' colors.');
+ }
  const defaultWindow=canonicalWindows(data.DefaultWindow===undefined?standardWindows:data.DefaultWindow);
  return {a,g,q,l,hidden,defaultWindow,auto:data.AutoApply===true,combat};
 }

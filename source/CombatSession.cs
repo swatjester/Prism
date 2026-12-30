@@ -25,6 +25,7 @@ internal static partial class Palette
         {
             readonly Session owner;
             readonly Paint settings;
+            readonly bool blood,stun;
             readonly Action<Action> post;
             readonly (Regex Rx,string Label,int Rank)[] rules;
             readonly List<INotifyCollectionChanged> sources=new();
@@ -38,7 +39,8 @@ internal static partial class Palette
             public Display(Session session,Paint[] paints){
                 owner=session;
                 settings=paints[0];
-                rules=paints.Select(p=>(new Regex(p.Pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50)),p.Number?$" ({p.Rank}/23)":"",p.Rank)).ToArray();
+                blood=paints.Any(p=>p.Rank==BloodKey);stun=paints.Any(p=>p.Rank==StunKey);
+                rules=paints.Where(p=>p.Rank<BloodKey).Select(p=>(new Regex(p.Pattern,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50)),p.Number?$" ({p.Rank}/23)":"",p.Rank)).ToArray();
                 var type=Loaded("Avalonia.Threading.Dispatcher");
                 var ui=type.GetProperty("UIThread")!.GetValue(null)!;
                 var method=type.GetMethods().Single(m=>m.Name=="Post"&&m.GetParameters() is [var a,var b]&&a.ParameterType==typeof(Action)&&b.ParameterType.Name=="DispatcherPriority");
@@ -114,27 +116,52 @@ internal static partial class Palette
                                 left=a;right=b;break;
                             }
                         }
-                        if(settings.Area=="Result"){
-                            areas.Add((left,right,hit.Rank));continue;
-                        }
-                        areas.Add((hit.Start,hit.End,hit.Rank));
-                        if(settings.Area!="Location")continue;
                         int end=right>hit.End?right:text.Length;
                         int next=hits.FindIndex(h=>h.Start>hit.Start);
                         if(next>=0)end=Math.Min(end,hits[next].Start);
                         int depth=0;
-                        for(int j=hit.End;j<end;j++){
-                            char ch=text[j];
-                            if(ch=='(')depth++;
-                            if(ch==')'&&depth>0)depth--;
-                            if(depth==0&&ch is '.' or '!' or '?' or '\n'){end=j;break;}
+                        var effects=new List<(int Start,int End,int Rank)>();
+                        if(blood||stun||settings.Area=="Location"){
+                            int begin=hit.End;
+                            for(int j=begin;j<end;j++){
+                                char ch=text[j];
+                                if(ch=='('){
+                                    if(depth++==0)Scan(begin,j);
+                                }else if(ch==')'&&depth>0){
+                                    if(--depth==0)begin=j+1;
+                                }else if(depth==0&&ch is '.' or '!' or '?' or '\n' or '\r'){end=j;break;}
+                            }
+                            if(depth==0)Scan(begin,end);
                         }
+                        void Scan(int from,int to){
+                            if((!blood&&!stun)||to<=from)return;
+                            var tail=text[from..to];
+                            foreach(Match m in effectPattern.Matches(tail)){
+                                bool isBlood=m.Groups["blood"].Success;
+                                if(!(isBlood?blood:stun)||negative.IsMatch(tail[Math.Max(0,m.Index-80)..m.Index]))continue;
+                                if(ended.IsMatch(tail[(m.Index+m.Length)..]))continue;
+                                int level=m.Groups["light"].Success?1:m.Groups["medium"].Success?2:m.Groups["heavy"].Success?3:0;
+                                effects.Add((from+m.Index,from+m.Index+m.Length,(isBlood?BloodKey:StunKey)+level));
+                            }
+                        }
+                        areas.AddRange(effects);
+                        if(settings.Area=="Result"){
+                            foreach(var effect in effects){
+                                if(left<effect.Start)areas.Add((left,effect.Start,hit.Rank));
+                                left=effect.End;
+                            }
+                            if(left<right)areas.Add((left,right,hit.Rank));
+                            continue;
+                        }
+                        areas.Add((hit.Start,hit.End,hit.Rank));
+                        if(settings.Area!="Location")continue;
                         foreach(Match part in anatomy.Matches(text,hit.End)){
                             if(part.Index>=end)break;
                             if(text.LastIndexOf('(',part.Index)>text.LastIndexOf(')',part.Index))continue;
                             areas.Add((part.Index,part.Index+part.Length,hit.Rank));
                         }
                     }
+                    areas.Sort((a,b)=>a.Start.CompareTo(b.Start));
                     string result=new string(text.AsSpan());
                     foreach(var h in hits.AsEnumerable().Reverse())result=result.Insert(h.End,h.Label);
                     int Shift(int pos)=>hits.Where(h=>h.End<=pos).Sum(h=>h.Label.Length);
@@ -220,6 +247,15 @@ internal static partial class Palette
             }
         }
     }
+    // Only explicit consequences in the recognized hit clause. No hit-rank inference.
+    const string Grade=@"(?:(?<light>lightly|slightly|briefly|mildly|momentarily|light|slight|minor|small|mild|brief)|(?<medium>moderately|solidly|moderate)|(?<heavy>heavily|badly|severely|profoundly|massively|completely|deeply|profusely|copiously|violently|heavy|severe|massive|profuse|major|deep|serious|seriously))";
+    static readonly Regex effectPattern=new(
+        @"\b(?:"+Grade+@" +)?(?:(?<blood>bleeders?|bleeding(?: +(?:wounds?|cuts?))?|bleed(?:s)?|blood +(?:gushes|spurts|pours|streams))|stunn(?:ing|ed)|stuns?)(?: +(?:it|him|her|them|you))?(?: +"+Grade+@")?\b",
+        RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(40));
+    static readonly Regex ended=new(@"^ +(?:stops?|stopped|ends?|ended|ceases?|has stopped|is gone|wears off|wore off)\b",
+        RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(40));
+    static readonly Regex negative=new(@"\b(?:no|not|never|without|isn't|isn’t|fails? to|avoids?|prevents?|stops?|already|nearly|almost|barely misses|previously|unable to|immune to|resists?)(?: +\w+){0,3} +$",
+        RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(40));
     static readonly Regex anatomy=new(
         @"\b(?:(?:left|right|upper|lower|front|rear|hind|both|back of the)\s+){0,3}(?:heads?|faces?|foreheads?|skulls?|temples?|eyes?|ears?|noses?|mouths?|jaws?|chins?|necks?|throats?|shoulders?|arms?|forearms?|elbows?|wrists?|hands?|fingers?|thumbs?|chests?|ribs?|backs?|spines?|abdomens?|bell(?:y|ies)|stomachs?|sides?|flanks?|hips?|waists?|groins?|legs?|thighs?|hamstrings?|knees?|shins?|calf|calves|ankles?|foot|feet|toes?|tails?|wings?|paws?|claws?|snouts?|muzzles?|tentacles?)\b",
         RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50));

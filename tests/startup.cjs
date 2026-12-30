@@ -28,6 +28,12 @@ eval(script+`
   await save('save');configureCombat();loadSaved(disk);
   assert.deepStrictEqual(readCombat(),state);assert.strictEqual(JSON.stringify(rules),before);
  }
+ assert(!readCombat().Bleed.Enabled&&!readCombat().Stun.Enabled);
+ for(const key of ["Bleed","Stun"]){const effect=critical10[key];effect.on.checked=true;effect.wells[1].value="#123456";effect.on.onchange()}
+ assert($("count").textContent.includes(String(base+224)));
+ await save("save");configureCombat();loadSaved(disk);
+ assert(readCombat().Bleed.Enabled&&readCombat().Stun.Colors[1]==="#123456");
+ const broken=JSON.parse(disk);broken.Combat.Bleed.Colors=[];assert.throws(()=>readDraft(JSON.stringify(broken)));
  console.log('All combat scope/gradient saves, reloads and estimates passed');
  for(const flag of [true,false]){
   $('autoApply').checked=flag;$('autoApply').onchange();

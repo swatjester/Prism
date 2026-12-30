@@ -188,6 +188,47 @@ Check(active.Rules.SequenceEqual(new[]{user}),"second shutdown");
   }
  }
  var oldConfig=Generate("""{"Version":8,"Quality":32,"ApplyLimit":2048,"Rules":[],"Combat":{"Enabled":true,"Numbers":true,"Stops":["#FFFFFF","#EEEEEE","#DDDDDD","#CCCCCC","#BBBBBB","#AAAAAA"]}}""");
+ List<Paint> Effects(string scope,bool gradient=false,bool bleed=true,bool stun=true)=>Generate(JsonSerializer.Serialize(new{
+    Version=8,Quality=32,ApplyLimit=2048,Rules=Array.Empty<Item>(),
+    Combat=new{Scope=scope,Gradient=gradient,Enabled=true,Numbers=true,Stops=Enumerable.Repeat("#AAAAAA",6).ToArray(),
+        Bleed=new{Enabled=bleed,Colors=new[]{"#CC1111","#CC2222","#CC3333","#CC4444"}},
+        Stun=new{Enabled=stun,Colors=new[]{"#771111","#772222","#773333","#774444"}}}}));
+ const string combo="The knuckle lands an annihilating strike (Urrem'tier would be proud!) that breaks the right arm, lightly stunning it and bleeding profusely.";
+ foreach(var scope in new[]{"Phrase","Location","Result"})
+ foreach(var gradient in new[]{false,true}){
+    var effects=Effects(scope,gradient);
+    Check(effects.Count==(gradient?224:32),"critical budget");
+    session.Change(engine,effects,()=>{});Pump();
+    foreach(var pane in new[]{game,combat}){
+        string final=Show(combo,pane);
+        Check(final==combo.Replace("strike","strike (21/23)"),"critical numbers");
+        var channels=Enumerable.Repeat(-1,final.Length).ToArray();
+        for(int k=0;k<effects.Count;k++)
+            foreach(var (at,n) in engine.Rules[k].GetMatchPositions(final))
+                for(int j=at;j<at+n;j++){
+                    if(channels[j]!=-1)throw new Exception("overlapping critical ink");
+                    channels[j]=effects[k].Rank;
+                }
+        bool Is(string part,int rank)=>channels.Skip(final.IndexOf(part,StringComparison.Ordinal)).Take(part.Length).All(x=>x==rank);
+        Check(Is("lightly stunning it",29)&&Is("bleeding profusely",27)&&Is("annihilating strike (21/23)",21)
+            &&Is("right arm",scope=="Phrase"?-1:21)&&Is("breaks",scope=="Result"?21:-1),"distinct critical ranges "+scope);
+    }
+ }
+ var plainEffects=Effects("Phrase");
+ session.Change(engine,plainEffects,()=>{});Pump();
+ foreach(var (tail,key) in new[]{("stunning it",28),("moderately stunning him",30),("severely stunning her",31),("a light bleeder",25),("bleeding",24),("moderate bleeding",26),("without stunning him",-1),("not bleeding",-1),("no bleeding",-1),("bleeding stops",-1),("resists the stun",-1),("a minor bleeder",25),("(stunning it!)",-1),("nothing. Someone is bleeding",-1)}){
+    var line=Show("The foot lands a light hit, "+tail,game);
+    var matched=engine.Rules.Skip(24).SelectMany((r,i)=>r.GetMatchPositions(line).Select(_=>i+24)).DefaultIfEmpty(-1).Single();
+    Check(matched==key,"critical cue "+tail);
+ }
+ Check(Show("A bleeding wound, severely stunning it",game)=="A bleeding wound, severely stunning it","no hit context");
+ string rat="The knuckle lands an annihilating strike (Urrem'tier would be proud!) that breaks the right arm, lightly stunning it.";
+ var ratLine=Show(rat,game);
+ Check(engine.Rules[29].GetMatchPositions(ratLine).Single().Start==ratLine.IndexOf("lightly"),"observed ship rat stun independent of 21/23");
+ var onlyBlood=Effects("Phrase",false,true,false);
+ session.Change(engine,onlyBlood,()=>{});Pump();
+ var bloodLine=Show(combo,game);
+ Check(onlyBlood.Count==28&&engine.Rules.Skip(24).SelectMany(r=>r.GetMatchPositions(bloodLine)).Single().Start==bloodLine.IndexOf("bleeding"),"independent toggles");
  Check(oldConfig.Count==24&&oldConfig.All(p=>p.Area=="Result"&&!p.Gradient),"legacy result default");
  session.Change(engine,oldConfig,()=>{});Pump();
  var plain=new Row("The hand lands a powerful strike to the chest.","main",null);
